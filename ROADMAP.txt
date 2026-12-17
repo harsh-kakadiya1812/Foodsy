@@ -1,0 +1,88 @@
+FOODSY — PHASE-WISE & FEATURE-WISE IMPLEMENTATION ROADMAP
+(1 Feature = 1 Context Window | Workflow: Spec -> Plan -> Backend -> Frontend -> Verify -> Update GEMINI.md)
+
+================================================================================
+PHASE 1: FOUNDATION & AUTHENTICATION
+================================================================================
+
+1. Feature 1.1 — Project Scaffolding & Health Check
+   - Backend: Initialize backend/ (Express, CORS, dotenv, MongoDB db.js, GET /api/health)
+   - Frontend: Initialize frontend/ (Vite + React + Tailwind CSS + React Router + api.js fetch helper)
+   - Config: Add .env.example
+
+2. Feature 1.2 — Mongoose Models & Seed Script
+   - Backend: Create User, Restaurant, MenuItem, Order, and Review models
+   - Seed: Create backend/src/seed.js with sample accounts (all 4 roles), restaurants, and menu items
+
+3. Feature 1.3 — Auth & Role Protection
+   - Backend: POST /api/auth/register, POST /api/auth/login, GET /api/auth/me, authMiddleware, roleMiddleware
+   - Frontend: AuthContext.jsx, LoginPage, RegisterPage, ProtectedRoute, Navbar
+
+================================================================================
+PHASE 2: CUSTOMER DISCOVERY & MENU
+================================================================================
+
+4. Feature 2.1 — Customer Home Feed, Search & Filters
+   - Backend: GET /api/restaurants (approved restaurants with search, cuisine, veg-only, and rating filters)
+   - Frontend: HomePage and RestaurantCard with loading/empty states
+
+5. Feature 2.2 — Restaurant Detail & Categorized Menu
+   - Backend: GET /api/restaurants/:id and GET /api/menu/:restaurantId
+   - Frontend: RestaurantPage (restaurant header, open/closed banner, categorized menu) and MenuItemCard
+
+================================================================================
+PHASE 3: CART, ADDRESSES & UPI QR CHECKOUT
+================================================================================
+
+6. Feature 3.1 — Single-Restaurant Cart
+   - Frontend: CartContext.jsx (add/remove/quantity, single-restaurant rule with clear-cart confirmation), CartDrawer, CartPage
+
+7. Feature 3.2 — Saved Delivery Addresses & Profile
+   - Backend & Frontend: Endpoints to add/delete/set default address on User, plus ProfilePage
+
+8. Feature 3.3 — Order Placement & UPI QR / COD Checkout
+   - Backend: orderState.js (server-side subtotal/tax/delivery fee calculation), POST /api/orders (availability checks + item/address snapshots), PATCH /api/orders/:id/payment
+   - Frontend: CheckoutPage with UPI QR Code (qrcode.react), UTR input / Demo Confirm button, and Cash on Delivery
+
+================================================================================
+PHASE 4: CUSTOMER ORDERS & LIVE TRACKING
+================================================================================
+
+9. Feature 4.1 — Order History & Live Order Tracker
+   - Backend: GET /api/orders (customer-scoped) and GET /api/orders/:id (ownership-checked)
+   - Frontend: OrdersPage, TrackOrderPage (auto-polling every 5-10s), StatusBadge, and cancel button (before PICKED_UP)
+
+================================================================================
+PHASE 5: RESTAURANT PARTNER PORTAL
+================================================================================
+
+10. Feature 5.1 — Restaurant Profile & Open/Closed Toggle
+    - Backend: POST /api/restaurants, PATCH /api/restaurants/:id (owner-checked)
+    - Frontend: RestaurantSettingsPage
+
+11. Feature 5.2 — Menu Management (CRUD & Availability)
+    - Backend: POST /api/menu/:restaurantId, PATCH /api/menu/item/:itemId, DELETE /api/menu/item/:itemId (owner-checked)
+    - Frontend: ManageMenuPage and MenuForm
+
+12. Feature 5.3 — Incoming Orders Queue & Kitchen Status
+    - Backend: GET /api/orders (restaurant-scoped), PATCH /api/orders/:id/status (PLACED -> CONFIRMED -> PREPARING -> READY, or CANCELLED)
+    - Frontend: RestaurantDashboard and OrderCard
+
+================================================================================
+PHASE 6: DELIVERY PARTNER PORTAL
+================================================================================
+
+13. Feature 6.1 — Delivery Jobs & Status Updates
+    - Backend: GET /api/orders (unassigned READY jobs + driver's assigned orders), PATCH /api/orders/:id/status (claim READY -> PICKED_UP -> DELIVERED, auto-marking COD as PAID)
+    - Frontend: DeliveryDashboard and DeliveryJobCard
+
+================================================================================
+PHASE 7: ADMIN & REVIEWS
+================================================================================
+
+14. Feature 7.1 — Admin Dashboard & Restaurant Approvals
+    - Backend: PATCH /api/admin/restaurants/:id/approve and platform orders/stats endpoint (ADMIN only)
+    - Frontend: AdminDashboard
+
+15. Feature 7.2 — Ratings & Reviews
+    - Backend & Frontend: Submit review on DELIVERED orders, recalculate Restaurant.avgRating, and display reviews on RestaurantPage
