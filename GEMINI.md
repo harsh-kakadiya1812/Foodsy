@@ -113,8 +113,8 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 | :--- | :--- | :--- | :--- |
 | `/login` | Public | User sign-in | `[DONE]` |
 | `/register` | Public | User sign-up (Customer / Partner / Driver) | `[DONE]` |
-| `/` | Customer | Home feed, search, veg/cuisine filters, restaurant list | `[PLANNED]` |
-| `/restaurants/:id` | Customer | Restaurant details, menu by category, add to cart | `[PLANNED]` |
+| `/` | Customer | Home feed, search, veg/cuisine filters, restaurant list | `[DONE]` |
+| `/restaurants/:id` | Customer | Restaurant details, menu by category, add to cart | `[DONE]` |
 | `/cart` | Customer | Cart review, quantity controls, clear cart | `[PLANNED]` |
 | `/checkout` | Customer | Select/enter delivery address, fee breakdown, UPI QR / COD payment | `[PLANNED]` |
 | `/orders` | Customer | Order history & active orders | `[PLANNED]` |
@@ -134,9 +134,9 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 | `/api/auth/register` | `POST` | Register new user | `[DONE]` |
 | `/api/auth/login` | `POST` | Login & return JWT + user info | `[DONE]` |
 | `/api/auth/me` | `GET` | Get current logged-in user | `[DONE]` |
-| `/api/restaurants` | `GET`, `POST` | List/search approved restaurants; create restaurant | `[PLANNED]` |
-| `/api/restaurants/:id` | `GET`, `PATCH` | Get restaurant + menu; update restaurant settings | `[PLANNED]` |
-| `/api/menu/:restaurantId` | `GET`, `POST` | Get menu items; add new menu item | `[PLANNED]` |
+| `/api/restaurants` | `GET`, `POST` | List/search approved restaurants; create restaurant | `[IN PROGRESS]` |
+| `/api/restaurants/:id` | `GET`, `PATCH` | Get restaurant + menu; update restaurant settings | `[IN PROGRESS]` |
+| `/api/menu/:restaurantId` | `GET`, `POST` | Get menu items; add new menu item | `[IN PROGRESS]` |
 | `/api/menu/item/:itemId` | `PATCH`, `DELETE` | Update menu item / availability or delete item | `[PLANNED]` |
 | `/api/orders` | `GET`, `POST` | List orders (filtered by role); place new order | `[PLANNED]` |
 | `/api/orders/:id` | `GET` | Get single order details | `[PLANNED]` |

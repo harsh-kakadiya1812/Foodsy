@@ -37,3 +37,26 @@ export const api = {
     }),
   delete: (endpoint) => request(endpoint, { method: 'DELETE' }),
 };
+
+function buildQuery(params = {}) {
+  const searchParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      searchParams.set(key, String(value));
+    }
+  });
+  const query = searchParams.toString();
+  return query ? `?${query}` : '';
+}
+
+export function fetchRestaurants(params = {}) {
+  return api.get(`/restaurants${buildQuery(params)}`);
+}
+
+export function fetchRestaurantById(id) {
+  return api.get(`/restaurants/${id}`);
+}
+
+export function fetchMenuByRestaurant(restaurantId, params = {}) {
+  return api.get(`/menu/${restaurantId}${buildQuery(params)}`);
+}
