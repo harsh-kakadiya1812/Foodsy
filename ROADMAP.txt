@@ -86,3 +86,10 @@ PHASE 7: ADMIN & REVIEWS
 
 15. Feature 7.2 — Ratings & Reviews
     - Backend & Frontend: Submit review on DELIVERED orders, recalculate Restaurant.avgRating, and display reviews on RestaurantPage
+
+================================================================================
+POST-MVP / FUTURE ENHANCEMENTS (AFTER PHASE 7)
+================================================================================
+
+- Email & Phone OTP Verification:
+  Add `isEmailVerified` / `isPhoneVerified` flags on User, 6-digit OTP generation with expiry, and verification UI (dev-mode console OTP or SMTP/SMS provider).

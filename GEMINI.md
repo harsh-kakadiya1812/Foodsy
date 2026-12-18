@@ -111,8 +111,8 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 
 | Route | Role | Purpose | Status |
 | :--- | :--- | :--- | :--- |
-| `/login` | Public | User sign-in | `[PLANNED]` |
-| `/register` | Public | User sign-up (Customer / Partner / Driver) | `[PLANNED]` |
+| `/login` | Public | User sign-in | `[DONE]` |
+| `/register` | Public | User sign-up (Customer / Partner / Driver) | `[DONE]` |
 | `/` | Customer | Home feed, search, veg/cuisine filters, restaurant list | `[PLANNED]` |
 | `/restaurants/:id` | Customer | Restaurant details, menu by category, add to cart | `[PLANNED]` |
 | `/cart` | Customer | Cart review, quantity controls, clear cart | `[PLANNED]` |
@@ -131,9 +131,9 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 | Endpoint | Methods | Purpose | Status |
 | :--- | :--- | :--- | :--- |
 | `/api/health` | `GET` | Health check endpoint | `[DONE]` |
-| `/api/auth/register` | `POST` | Register new user | `[PLANNED]` |
-| `/api/auth/login` | `POST` | Login & return JWT + user info | `[PLANNED]` |
-| `/api/auth/me` | `GET` | Get current logged-in user | `[PLANNED]` |
+| `/api/auth/register` | `POST` | Register new user | `[DONE]` |
+| `/api/auth/login` | `POST` | Login & return JWT + user info | `[DONE]` |
+| `/api/auth/me` | `GET` | Get current logged-in user | `[DONE]` |
 | `/api/restaurants` | `GET`, `POST` | List/search approved restaurants; create restaurant | `[PLANNED]` |
 | `/api/restaurants/:id` | `GET`, `PATCH` | Get restaurant + menu; update restaurant settings | `[PLANNED]` |
 | `/api/menu/:restaurantId` | `GET`, `POST` | Get menu items; add new menu item | `[PLANNED]` |
