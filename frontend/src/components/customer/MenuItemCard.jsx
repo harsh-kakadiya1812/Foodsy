@@ -1,9 +1,11 @@
-import { Plus, Utensils } from 'lucide-react';
+import { Minus, Plus, Utensils } from 'lucide-react';
 
 export default function MenuItemCard({
   item,
   isRestaurantOpen = true,
+  quantity = 0,
   onAddToCart,
+  onUpdateQuantity,
 }) {
   const { name, description, category, price, isVeg, isAvailable = true, image } = item;
   const canOrder = isAvailable && isRestaurantOpen;
@@ -59,16 +61,39 @@ export default function MenuItemCard({
           </div>
         )}
 
-        {onAddToCart && (
-          <button
-            type="button"
-            disabled={!canOrder}
-            onClick={() => onAddToCart(item)}
-            className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-orange-500 text-orange-600 bg-white hover:bg-orange-50 disabled:opacity-45 disabled:cursor-not-allowed transition-colors w-24 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add
-          </button>
+        {quantity > 0 && onUpdateQuantity ? (
+          <div className="inline-flex items-center justify-between w-24 rounded-lg border border-orange-500 bg-orange-50 text-orange-700 overflow-hidden">
+            <button
+              type="button"
+              aria-label={`Decrease quantity of ${name}`}
+              onClick={() => onUpdateQuantity(item._id, quantity - 1)}
+              className="p-1.5 hover:bg-orange-100 transition-colors cursor-pointer"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+            <span className="text-xs font-bold tabular-nums">{quantity}</span>
+            <button
+              type="button"
+              aria-label={`Increase quantity of ${name}`}
+              disabled={!canOrder}
+              onClick={() => onUpdateQuantity(item._id, quantity + 1)}
+              className="p-1.5 hover:bg-orange-100 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          onAddToCart && (
+            <button
+              type="button"
+              disabled={!canOrder}
+              onClick={() => onAddToCart(item)}
+              className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-orange-500 text-orange-600 bg-white hover:bg-orange-50 disabled:opacity-45 disabled:cursor-not-allowed transition-colors w-24 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add
+            </button>
+          )
         )}
       </div>
     </div>

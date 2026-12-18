@@ -6,7 +6,12 @@ const addressSchema = new mongoose.Schema(
     label: { type: String, required: true, trim: true },
     street: { type: String, required: true, trim: true },
     city: { type: String, required: true, trim: true },
-    pincode: { type: String, required: true, trim: true },
+    pincode: {
+      type: String,
+      required: true,
+      trim: true,
+      match: [/^\d{6}$/, 'Pincode must be a 6-digit number'],
+    },
     isDefault: { type: Boolean, default: false },
   },
   { _id: true }

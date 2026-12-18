@@ -115,9 +115,9 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 | `/register` | Public | User sign-up (Customer / Partner / Driver) | `[DONE]` |
 | `/` | Customer | Home feed, search, veg/cuisine filters, restaurant list | `[DONE]` |
 | `/restaurants/:id` | Customer | Restaurant details, menu by category, add to cart | `[DONE]` |
-| `/cart` | Customer | Cart review, quantity controls, clear cart | `[PLANNED]` |
-| `/checkout` | Customer | Select/enter delivery address, fee breakdown, UPI QR / COD payment | `[PLANNED]` |
-| `/orders` | Customer | Order history & active orders | `[PLANNED]` |
+| `/cart` | Customer | Cart review, quantity controls, clear cart | `[DONE]` |
+| `/checkout` | Customer | Select/enter delivery address, fee breakdown, UPI QR / COD payment | `[DONE]` |
+| `/orders` | Customer | Order history & active orders | `[DONE]` |
 | `/orders/:id` | Customer | Live order status tracker (polling) | `[PLANNED]` |
 | `/profile` | Customer | User profile & saved addresses | `[PLANNED]` |
 | `/restaurant/dashboard` | Restaurant | Incoming orders queue & status buttons | `[PLANNED]` |
@@ -138,9 +138,9 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 | `/api/restaurants/:id` | `GET`, `PATCH` | Get restaurant + menu; update restaurant settings | `[IN PROGRESS]` |
 | `/api/menu/:restaurantId` | `GET`, `POST` | Get menu items; add new menu item | `[IN PROGRESS]` |
 | `/api/menu/item/:itemId` | `PATCH`, `DELETE` | Update menu item / availability or delete item | `[PLANNED]` |
-| `/api/orders` | `GET`, `POST` | List orders (filtered by role); place new order | `[PLANNED]` |
-| `/api/orders/:id` | `GET` | Get single order details | `[PLANNED]` |
-| `/api/orders/:id/payment` | `PATCH` | Submit UPI transaction ref / confirm QR or COD payment | `[PLANNED]` |
+| `/api/orders` | `GET`, `POST` | List orders (filtered by role); place new order | `[DONE]` |
+| `/api/orders/:id` | `GET` | Get single order details | `[DONE]` |
+| `/api/orders/:id/payment` | `PATCH` | Submit UPI transaction ref / confirm QR or COD payment | `[DONE]` |
 | `/api/orders/:id/status` | `PATCH` | Advance order status (role-checked) | `[PLANNED]` |
 | `/api/admin/restaurants/:id/approve` | `PATCH` | Approve or suspend a restaurant | `[PLANNED]` |
 

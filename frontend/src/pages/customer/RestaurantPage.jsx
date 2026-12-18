@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Clock, Loader2, MapPin, Search, Star, UtensilsCrossed } from 'lucide-react';
+import { ArrowLeft, Clock, Loader2, MapPin, Search, ShoppingBag, Star, UtensilsCrossed } from 'lucide-react';
 import { fetchRestaurantById } from '../../api/api';
+import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
 import MenuItemCard from '../../components/customer/MenuItemCard';
 
 export default function RestaurantPage() {
   const { id } = useParams();
+  const { isAuthenticated, user } = useAuth();
+  const canPlaceOrders = !isAuthenticated || user?.role === 'CUSTOMER';
 
   const [restaurant, setRestaurant] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
@@ -15,6 +19,17 @@ export default function RestaurantPage() {
   const [vegOnly, setVegOnly] = useState(false);
   const [menuSearch, setMenuSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [conflictPrompt, setConflictPrompt] = useState(null);
+
+  const {
+    restaurant: cartRestaurant,
+    itemCount,
+    subtotal,
+    addItem,
+    replaceCartWithItem,
+    updateQuantity,
+    getItemQuantity,
+  } = useCart();
 
   const loadRestaurant = useCallback(async () => {
     setLoading(true);
@@ -97,6 +112,22 @@ export default function RestaurantPage() {
 
   const categoryEntries = Object.entries(groupedItems);
 
+  const handleAddToCart = (item) => {
+    const result = addItem(item, restaurant);
+    if (result.conflict) {
+      setConflictPrompt({
+        item,
+        currentRestaurant: result.currentRestaurant,
+      });
+    }
+  };
+
+  const handleConfirmReplaceCart = () => {
+    if (!conflictPrompt) return;
+    replaceCartWithItem(conflictPrompt.item, restaurant);
+    setConflictPrompt(null);
+  };
+
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
       <Link
@@ -175,6 +206,13 @@ export default function RestaurantPage() {
         </div>
       </section>
 
+      {/* Non-customer notice */}
+      {!canPlaceOrders && (
+        <div className="mb-6 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-800">
+          You are signed in as <span className="font-bold">{user?.role}</span>. Switch to a Customer account to add items and place orders.
+        </div>
+      )}
+
       {/* Menu Filters */}
       <section className="flex flex-col gap-4 mb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -247,11 +285,77 @@ export default function RestaurantPage() {
                     key={item._id}
                     item={item}
                     isRestaurantOpen={restaurant.isOpen}
+                    quantity={canPlaceOrders ? getItemQuantity(item._id) : 0}
+                    onAddToCart={canPlaceOrders ? handleAddToCart : undefined}
+                    onUpdateQuantity={canPlaceOrders ? updateQuantity : undefined}
                   />
                 ))}
               </div>
             </section>
           ))}
+        </div>
+      )}
+
+      {/* Sticky Bottom Cart Bar */}
+      {canPlaceOrders && itemCount > 0 && (
+        <div className="sticky bottom-4 mt-8 z-30">
+          <div className="bg-orange-600 text-white rounded-2xl px-5 py-3.5 shadow-lg flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <ShoppingBag className="w-5 h-5 shrink-0" />
+              <div className="text-sm truncate">
+                <span className="font-semibold">
+                  {itemCount} {itemCount === 1 ? 'item' : 'items'}
+                </span>
+                <span className="mx-1.5 opacity-75">•</span>
+                <span className="font-bold">₹{subtotal}</span>
+                {cartRestaurant?.name && (
+                  <span className="hidden sm:inline opacity-85 ml-2 text-xs">
+                    from {cartRestaurant.name}
+                  </span>
+                )}
+              </div>
+            </div>
+            <Link
+              to="/cart"
+              className="px-4 py-2 rounded-xl bg-white text-orange-600 text-xs font-bold hover:bg-orange-50 transition-colors shrink-0"
+            >
+              View Cart
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Single-Restaurant Cart Conflict Modal */}
+      {conflictPrompt && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100">
+            <h3 className="text-lg font-bold text-gray-900">Replace cart item?</h3>
+            <p className="text-sm text-gray-600 mt-2">
+              Your cart currently has items from{' '}
+              <span className="font-semibold text-gray-900">
+                {conflictPrompt.currentRestaurant?.name || 'another restaurant'}
+              </span>
+              . Clear your cart and add{' '}
+              <span className="font-semibold text-gray-900">{conflictPrompt.item.name}</span>{' '}
+              from <span className="font-semibold text-gray-900">{restaurant.name}</span>?
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConflictPrompt(null)}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors cursor-pointer"
+              >
+                Keep Current Cart
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmReplaceCart}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 transition-colors cursor-pointer"
+              >
+                Clear &amp; Add
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </main>

@@ -60,3 +60,31 @@ export function fetchRestaurantById(id) {
 export function fetchMenuByRestaurant(restaurantId, params = {}) {
   return api.get(`/menu/${restaurantId}${buildQuery(params)}`);
 }
+
+export function createOrder(payload) {
+  return api.post('/orders', payload);
+}
+
+export function createUpiIntent(payload) {
+  return api.post('/orders/upi-intent', payload);
+}
+
+export function confirmUpiIntent(id, payload) {
+  return api.post(`/orders/upi-intent/${id}/confirm`, payload);
+}
+
+export function fetchOrders() {
+  return api.get('/orders');
+}
+
+export function fetchOrderById(id) {
+  return api.get(`/orders/${id}`);
+}
+
+export function updateOrderPayment(id, payload) {
+  return api.patch(`/orders/${id}/payment`, payload);
+}
+
+export function updateOrderStatus(id, status) {
+  return api.patch(`/orders/${id}/status`, { status });
+}

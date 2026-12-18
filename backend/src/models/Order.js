@@ -19,7 +19,12 @@ const deliveryAddressSchema = new mongoose.Schema(
     label: { type: String, required: true },
     street: { type: String, required: true },
     city: { type: String, required: true },
-    pincode: { type: String, required: true },
+    pincode: {
+      type: String,
+      required: true,
+      trim: true,
+      match: [/^\d{6}$/, 'Pincode must be a 6-digit number'],
+    },
   },
   { _id: false }
 );
@@ -64,14 +69,32 @@ const orderSchema = new mongoose.Schema(
       enum: ['PENDING', 'PAID', 'FAILED'],
       default: 'PENDING',
     },
+    paymentRef: { type: String, trim: true, default: '' },
     upiTransactionRef: { type: String, trim: true, default: '' },
     status: {
       type: String,
-      enum: ['PLACED', 'CONFIRMED', 'PREPARING', 'READY', 'PICKED_UP', 'DELIVERED', 'CANCELLED'],
+      enum: [
+        'PENDING_PAYMENT',
+        'PLACED',
+        'CONFIRMED',
+        'PREPARING',
+        'READY',
+        'PICKED_UP',
+        'DELIVERED',
+        'CANCELLED',
+      ],
       default: 'PLACED',
     },
   },
   { timestamps: true }
+);
+
+orderSchema.index(
+  { upiTransactionRef: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { upiTransactionRef: { $gt: '' } },
+  }
 );
 
 module.exports = mongoose.model('Order', orderSchema);

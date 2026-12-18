@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, User as UserIcon, UtensilsCrossed } from 'lucide-react';
+import { LogOut, ShoppingCart, User as UserIcon, UtensilsCrossed } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
 
 const ROLE_LINKS = {
   CUSTOMER: [
@@ -19,6 +20,7 @@ const ROLE_LINKS = {
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
+  const { itemCount } = useCart();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -27,6 +29,7 @@ export default function Navbar() {
   };
 
   const navLinks = isAuthenticated ? ROLE_LINKS[user.role] || [] : [];
+  const showCartLink = !isAuthenticated || user?.role === 'CUSTOMER';
 
   return (
     <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
@@ -48,6 +51,21 @@ export default function Navbar() {
               {item.label}
             </Link>
           ))}
+
+          {showCartLink && (
+            <Link
+              to="/cart"
+              className="relative inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-orange-600 transition-colors"
+            >
+              <ShoppingCart className="w-4 h-4" />
+              <span>Cart</span>
+              {itemCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-orange-600 text-white text-xs font-semibold">
+                  {itemCount}
+                </span>
+              )}
+            </Link>
+          )}
 
           {isAuthenticated ? (
             <div className="flex items-center gap-3 pl-2 border-l border-gray-200">
