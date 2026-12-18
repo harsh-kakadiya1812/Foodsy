@@ -1,122 +1,70 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import { CheckCircle2, Loader2, UtensilsCrossed, XCircle } from 'lucide-react';
+import { api } from './api/api';
 
-function App() {
-  const [count, setCount] = useState(0)
+function HomeShell() {
+  const [health, setHealth] = useState({ loading: true, data: null, error: null });
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/health')
+      .then((data) => {
+        if (active) setHealth({ loading: false, data, error: null });
+      })
+      .catch((err) => {
+        if (active) setHealth({ loading: false, data: null, error: err.message });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-6">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-gray-200 p-8 text-center">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-orange-100 text-orange-600 mb-4">
+          <UtensilsCrossed className="w-7 h-7" />
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
+        <h1 className="text-2xl font-bold text-gray-900">Foodsy</h1>
+        <p className="text-sm text-gray-500 mt-1">MERN Food Delivery Platform</p>
+
+        <div className="mt-6 p-4 rounded-xl bg-gray-50 border border-gray-200 text-left">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
+            System Health
           </p>
+          {health.loading ? (
+            <div className="flex items-center gap-2 text-sm text-gray-600">
+              <Loader2 className="w-4 h-4 animate-spin text-orange-500" />
+              Checking backend connection...
+            </div>
+          ) : health.error ? (
+            <div className="flex items-center gap-2 text-sm text-red-600">
+              <XCircle className="w-4 h-4 shrink-0" />
+              <span>Backend unreachable: {health.error}</span>
+            </div>
+          ) : (
+            <div className="space-y-1 text-sm text-gray-700">
+              <div className="flex items-center gap-2 text-green-700 font-medium">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>API Status: {health.data.status}</span>
+              </div>
+              <p className="text-xs text-gray-500 pl-6">
+                MongoDB: <span className="font-medium text-gray-700">{health.data.db}</span>
+              </p>
+            </div>
+          )}
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      </div>
+    </div>
+  );
 }
 
-export default App
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomeShell />} />
+    </Routes>
+  );
+}

@@ -130,7 +130,7 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 
 | Endpoint | Methods | Purpose | Status |
 | :--- | :--- | :--- | :--- |
-| `/api/health` | `GET` | Health check endpoint | `[PLANNED]` |
+| `/api/health` | `GET` | Health check endpoint | `[DONE]` |
 | `/api/auth/register` | `POST` | Register new user | `[PLANNED]` |
 | `/api/auth/login` | `POST` | Login & return JWT + user info | `[PLANNED]` |
 | `/api/auth/me` | `GET` | Get current logged-in user | `[PLANNED]` |
