@@ -1,7 +1,10 @@
+const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 const SELF_REGISTER_ROLES = ['CUSTOMER', 'RESTAURANT', 'DRIVER'];
+const PHONE_REGEX = /^\d{10}$/;
+const PINCODE_REGEX = /^\d{6}$/;
 
 function signToken(userId) {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '7d' });
@@ -32,7 +35,7 @@ const register = async (req, res) => {
     }
 
     const normalizedPhone = String(phone).trim();
-    if (!/^\d{10}$/.test(normalizedPhone)) {
+    if (!PHONE_REGEX.test(normalizedPhone)) {
       return res.status(400).json({ message: 'Phone number must be exactly 10 digits' });
     }
 
@@ -113,8 +116,194 @@ const getMe = async (req, res) => {
   }
 };
 
+/**
+ * PATCH /api/auth/profile
+ * Update the authenticated user's name and/or 10-digit phone number.
+ */
+const updateProfile = async (req, res) => {
+  try {
+    const { name, phone } = req.body;
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    if (name !== undefined) {
+      if (!String(name).trim()) {
+        return res.status(400).json({ message: 'Name cannot be empty' });
+      }
+      user.name = String(name).trim();
+    }
+
+    if (phone !== undefined) {
+      const normalizedPhone = String(phone).trim();
+      if (!PHONE_REGEX.test(normalizedPhone)) {
+        return res.status(400).json({ message: 'Phone number must be exactly 10 digits' });
+      }
+      user.phone = normalizedPhone;
+    }
+
+    await user.save();
+    return res.status(200).json({ user: sanitizeUser(user) });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to update profile' });
+  }
+};
+
+/**
+ * POST /api/auth/addresses
+ * Add a saved delivery address to the authenticated user's profile.
+ */
+const addAddress = async (req, res) => {
+  try {
+    const { label, street, city, pincode, isDefault } = req.body;
+
+    if (!label?.trim() || !street?.trim() || !city?.trim() || !pincode?.trim()) {
+      return res.status(400).json({
+        message: 'Label, street, city, and pincode are required',
+      });
+    }
+
+    const cleanPincode = String(pincode).trim();
+    if (!PINCODE_REGEX.test(cleanPincode)) {
+      return res.status(400).json({ message: 'Pincode must be a valid 6-digit number' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const shouldBeDefault = Boolean(isDefault) || user.addresses.length === 0;
+    if (shouldBeDefault) {
+      user.addresses.forEach((addr) => {
+        addr.isDefault = false;
+      });
+    }
+
+    user.addresses.push({
+      label: label.trim(),
+      street: street.trim(),
+      city: city.trim(),
+      pincode: cleanPincode,
+      isDefault: shouldBeDefault,
+    });
+
+    await user.save();
+    return res.status(201).json({ user: sanitizeUser(user) });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to add address' });
+  }
+};
+
+/**
+ * PATCH /api/auth/addresses/:addressId
+ * Update a saved address or mark it as default.
+ */
+const updateAddress = async (req, res) => {
+  try {
+    const { addressId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(addressId)) {
+      return res.status(404).json({ message: 'Address not found' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const address = user.addresses.id(addressId);
+    if (!address) {
+      return res.status(404).json({ message: 'Address not found' });
+    }
+
+    const { label, street, city, pincode, isDefault } = req.body;
+
+    if (label !== undefined) {
+      if (!String(label).trim()) {
+        return res.status(400).json({ message: 'Address label cannot be empty' });
+      }
+      address.label = String(label).trim();
+    }
+
+    if (street !== undefined) {
+      if (!String(street).trim()) {
+        return res.status(400).json({ message: 'Street address cannot be empty' });
+      }
+      address.street = String(street).trim();
+    }
+
+    if (city !== undefined) {
+      if (!String(city).trim()) {
+        return res.status(400).json({ message: 'City cannot be empty' });
+      }
+      address.city = String(city).trim();
+    }
+
+    if (pincode !== undefined) {
+      const cleanPincode = String(pincode).trim();
+      if (!PINCODE_REGEX.test(cleanPincode)) {
+        return res.status(400).json({ message: 'Pincode must be a valid 6-digit number' });
+      }
+      address.pincode = cleanPincode;
+    }
+
+    if (isDefault === true) {
+      user.addresses.forEach((addr) => {
+        addr.isDefault = addr._id.toString() === addressId;
+      });
+    } else if (isDefault === false) {
+      address.isDefault = false;
+    }
+
+    await user.save();
+    return res.status(200).json({ user: sanitizeUser(user) });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to update address' });
+  }
+};
+
+/**
+ * DELETE /api/auth/addresses/:addressId
+ * Remove a saved delivery address from the authenticated user's profile.
+ */
+const deleteAddress = async (req, res) => {
+  try {
+    const { addressId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(addressId)) {
+      return res.status(404).json({ message: 'Address not found' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const address = user.addresses.id(addressId);
+    if (!address) {
+      return res.status(404).json({ message: 'Address not found' });
+    }
+
+    const wasDefault = Boolean(address.isDefault);
+    address.deleteOne();
+
+    if (wasDefault && user.addresses.length > 0) {
+      user.addresses[0].isDefault = true;
+    }
+
+    await user.save();
+    return res.status(200).json({ user: sanitizeUser(user) });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to delete address' });
+  }
+};
+
 module.exports = {
   register,
   login,
   getMe,
+  updateProfile,
+  addAddress,
+  updateAddress,
+  deleteAddress,
 };

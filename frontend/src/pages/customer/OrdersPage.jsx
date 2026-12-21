@@ -368,6 +368,12 @@ export default function OrdersPage() {
                           </button>
                         </>
                       )}
+                    <Link
+                      to={`/orders/${order._id}`}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-gray-700 text-xs font-semibold hover:border-orange-400 hover:text-orange-600 transition-colors"
+                    >
+                      <span>Track Order</span>
+                    </Link>
                     <span className="text-sm font-bold text-gray-900">
                       Total: ₹{order.total}
                     </span>

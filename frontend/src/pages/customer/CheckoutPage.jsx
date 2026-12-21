@@ -298,8 +298,14 @@ export default function CheckoutPage() {
                     </button>
                   )}
                 <Link
-                  to="/orders"
+                  to={`/orders/${placedOrder._id}`}
                   className="px-5 py-2.5 rounded-xl bg-orange-600 text-white text-sm font-semibold hover:bg-orange-700 transition-colors"
+                >
+                  Track Order
+                </Link>
+                <Link
+                  to="/orders"
+                  className="px-5 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors"
                 >
                   View My Orders
                 </Link>

@@ -116,3 +116,19 @@ export function updateMenuItem(itemId, payload) {
 export function deleteMenuItem(itemId) {
   return api.delete(`/menu/item/${itemId}`);
 }
+
+export function updateProfile(payload) {
+  return api.patch('/auth/profile', payload);
+}
+
+export function addAddress(payload) {
+  return api.post('/auth/addresses', payload);
+}
+
+export function updateAddress(addressId, payload) {
+  return api.patch(`/auth/addresses/${addressId}`, payload);
+}
+
+export function deleteAddress(addressId) {
+  return api.delete(`/auth/addresses/${addressId}`);
+}

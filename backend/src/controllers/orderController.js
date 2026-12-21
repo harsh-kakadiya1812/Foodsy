@@ -554,7 +554,28 @@ const updateOrderStatus = async (req, res) => {
         });
       }
       if (nextStatus === 'PICKED_UP' && !order.driver) {
-        order.driver = req.user._id;
+        if (!canTransition(order.status, nextStatus)) {
+          return res.status(409).json({
+            message: `Cannot transition order from ${order.status} to ${nextStatus}`,
+          });
+        }
+
+        const claimedOrder = await Order.findOneAndUpdate(
+          { _id: order._id, status: 'READY', driver: null },
+          { $set: { driver: req.user._id, status: 'PICKED_UP' } },
+          { new: true }
+        )
+          .populate('restaurant', 'name address image prepTimeMins')
+          .populate('customer', 'name phone')
+          .populate('driver', 'name phone');
+
+        if (!claimedOrder) {
+          return res.status(409).json({
+            message: 'Order was already claimed by another driver or is no longer ready',
+          });
+        }
+
+        return res.status(200).json({ order: claimedOrder });
       } else if (order.driver?.toString() !== userId) {
         return res.status(403).json({ message: 'Forbidden: this delivery is not assigned to you' });
       }
@@ -569,6 +590,13 @@ const updateOrderStatus = async (req, res) => {
     }
 
     order.status = nextStatus;
+    if (
+      nextStatus === 'DELIVERED' &&
+      order.paymentMethod === 'COD' &&
+      order.paymentStatus === 'PENDING'
+    ) {
+      order.paymentStatus = 'PAID';
+    }
     await order.save();
 
     const populatedOrder = await Order.findById(order._id)

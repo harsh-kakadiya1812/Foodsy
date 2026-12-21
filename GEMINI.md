@@ -118,12 +118,12 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 | `/cart` | Customer | Cart review, quantity controls, clear cart | `[DONE]` |
 | `/checkout` | Customer | Select/enter delivery address, fee breakdown, UPI QR / COD payment | `[DONE]` |
 | `/orders` | Customer | Order history & active orders | `[DONE]` |
-| `/orders/:id` | Customer | Live order status tracker (polling) | `[PLANNED]` |
-| `/profile` | Customer | User profile & saved addresses | `[PLANNED]` |
+| `/orders/:id` | Customer | Live order status tracker (polling) | `[DONE]` |
+| `/profile` | Customer | User profile & saved addresses | `[DONE]` |
 | `/restaurant/dashboard` | Restaurant | Incoming orders queue & status buttons | `[DONE]` |
 | `/restaurant/menu` | Restaurant | Add/edit/delete menu items & availability toggle | `[DONE]` |
 | `/restaurant/settings` | Restaurant | Restaurant profile & open/close toggle | `[DONE]` |
-| `/delivery` | Delivery | Available/assigned delivery jobs & status updates | `[PLANNED]` |
+| `/delivery` | Delivery | Available/assigned delivery jobs & status updates | `[DONE]` |
 | `/admin` | Admin | Approve/suspend restaurants & view platform stats | `[PLANNED]` |
 
 ### Backend API Routes (Express)
@@ -134,6 +134,9 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 | `/api/auth/register` | `POST` | Register new user | `[DONE]` |
 | `/api/auth/login` | `POST` | Login & return JWT + user info | `[DONE]` |
 | `/api/auth/me` | `GET` | Get current logged-in user | `[DONE]` |
+| `/api/auth/profile` | `PATCH` | Update current user's name and phone | `[DONE]` |
+| `/api/auth/addresses` | `POST` | Add saved delivery address | `[DONE]` |
+| `/api/auth/addresses/:addressId` | `PATCH`, `DELETE` | Update or delete a saved delivery address | `[DONE]` |
 | `/api/restaurants` | `GET`, `POST` | List/search approved restaurants; create restaurant | `[DONE]` |
 | `/api/restaurants/mine` | `GET` | List restaurants owned by current partner | `[DONE]` |
 | `/api/restaurants/:id` | `GET`, `PATCH` | Get restaurant + menu; update restaurant settings | `[DONE]` |
