@@ -6,6 +6,27 @@ function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function normalizeCuisines(cuisines) {
+  if (Array.isArray(cuisines)) {
+    return cuisines.map((c) => String(c).trim()).filter(Boolean);
+  }
+  if (typeof cuisines === 'string') {
+    return cuisines
+      .split(',')
+      .map((c) => c.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function parsePrepTime(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 1) {
+    return null;
+  }
+  return Math.round(num);
+}
+
 /**
  * GET /api/restaurants
  * List approved restaurants with optional search, cuisine, veg, isOpen, and sort filters.
@@ -84,7 +105,137 @@ const getRestaurantById = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/restaurants/mine
+ * List all restaurants owned by the authenticated RESTAURANT partner.
+ */
+const getMyRestaurants = async (req, res) => {
+  try {
+    const restaurants = await Restaurant.find({ owner: req.user._id }).sort({ createdAt: 1 });
+    return res.status(200).json({
+      restaurants,
+      count: restaurants.length,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to fetch your restaurants' });
+  }
+};
+
+/**
+ * POST /api/restaurants
+ * Create a new restaurant profile for the authenticated RESTAURANT partner.
+ */
+const createRestaurant = async (req, res) => {
+  try {
+    const { name, description, cuisines, address, image, prepTimeMins, isOpen } = req.body;
+
+    if (!name || !String(name).trim()) {
+      return res.status(400).json({ message: 'Restaurant name is required' });
+    }
+    if (!address || !String(address).trim()) {
+      return res.status(400).json({ message: 'Restaurant address is required' });
+    }
+
+    let parsedPrepTime = 30;
+    if (prepTimeMins !== undefined && prepTimeMins !== '') {
+      parsedPrepTime = parsePrepTime(prepTimeMins);
+      if (parsedPrepTime === null) {
+        return res.status(400).json({ message: 'Preparation time must be at least 1 minute' });
+      }
+    }
+
+    const restaurant = await Restaurant.create({
+      owner: req.user._id,
+      name: String(name).trim(),
+      description: description ? String(description).trim() : '',
+      cuisines: normalizeCuisines(cuisines),
+      address: String(address).trim(),
+      image: image ? String(image).trim() : '',
+      prepTimeMins: parsedPrepTime,
+      isOpen: typeof isOpen === 'boolean' ? isOpen : true,
+      isApproved: false,
+    });
+
+    return res.status(201).json({ restaurant });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to create restaurant' });
+  }
+};
+
+/**
+ * PATCH /api/restaurants/:id
+ * Update restaurant settings/details for the owning RESTAURANT partner.
+ */
+const updateRestaurant = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ message: 'Restaurant not found' });
+    }
+
+    const restaurant = await Restaurant.findById(id);
+    if (!restaurant) {
+      return res.status(404).json({ message: 'Restaurant not found' });
+    }
+
+    if (restaurant.owner.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Forbidden: you do not own this restaurant' });
+    }
+
+    const { name, description, cuisines, address, image, prepTimeMins, isOpen } = req.body;
+
+    if (name !== undefined) {
+      if (!String(name).trim()) {
+        return res.status(400).json({ message: 'Restaurant name cannot be empty' });
+      }
+      restaurant.name = String(name).trim();
+    }
+
+    if (address !== undefined) {
+      if (!String(address).trim()) {
+        return res.status(400).json({ message: 'Restaurant address cannot be empty' });
+      }
+      restaurant.address = String(address).trim();
+    }
+
+    if (description !== undefined) {
+      restaurant.description = String(description).trim();
+    }
+
+    if (cuisines !== undefined) {
+      restaurant.cuisines = normalizeCuisines(cuisines);
+    }
+
+    if (image !== undefined) {
+      restaurant.image = String(image).trim();
+    }
+
+    if (prepTimeMins !== undefined) {
+      const parsedPrepTime = parsePrepTime(prepTimeMins);
+      if (parsedPrepTime === null) {
+        return res.status(400).json({ message: 'Preparation time must be at least 1 minute' });
+      }
+      restaurant.prepTimeMins = parsedPrepTime;
+    }
+
+    if (isOpen !== undefined) {
+      if (typeof isOpen !== 'boolean') {
+        return res.status(400).json({ message: 'isOpen must be a boolean' });
+      }
+      restaurant.isOpen = isOpen;
+    }
+
+    await restaurant.save();
+    return res.status(200).json({ restaurant });
+  } catch (error) {
+    return res.status(500).json({ message: 'Failed to update restaurant' });
+  }
+};
+
 module.exports = {
   getRestaurants,
+  getMyRestaurants,
   getRestaurantById,
+  createRestaurant,
+  updateRestaurant,
 };

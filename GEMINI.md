@@ -120,9 +120,9 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 | `/orders` | Customer | Order history & active orders | `[DONE]` |
 | `/orders/:id` | Customer | Live order status tracker (polling) | `[PLANNED]` |
 | `/profile` | Customer | User profile & saved addresses | `[PLANNED]` |
-| `/restaurant/dashboard` | Restaurant | Incoming orders queue & status buttons | `[PLANNED]` |
-| `/restaurant/menu` | Restaurant | Add/edit/delete menu items & availability toggle | `[PLANNED]` |
-| `/restaurant/settings` | Restaurant | Restaurant profile & open/close toggle | `[PLANNED]` |
+| `/restaurant/dashboard` | Restaurant | Incoming orders queue & status buttons | `[DONE]` |
+| `/restaurant/menu` | Restaurant | Add/edit/delete menu items & availability toggle | `[DONE]` |
+| `/restaurant/settings` | Restaurant | Restaurant profile & open/close toggle | `[DONE]` |
 | `/delivery` | Delivery | Available/assigned delivery jobs & status updates | `[PLANNED]` |
 | `/admin` | Admin | Approve/suspend restaurants & view platform stats | `[PLANNED]` |
 
@@ -134,14 +134,16 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 | `/api/auth/register` | `POST` | Register new user | `[DONE]` |
 | `/api/auth/login` | `POST` | Login & return JWT + user info | `[DONE]` |
 | `/api/auth/me` | `GET` | Get current logged-in user | `[DONE]` |
-| `/api/restaurants` | `GET`, `POST` | List/search approved restaurants; create restaurant | `[IN PROGRESS]` |
-| `/api/restaurants/:id` | `GET`, `PATCH` | Get restaurant + menu; update restaurant settings | `[IN PROGRESS]` |
-| `/api/menu/:restaurantId` | `GET`, `POST` | Get menu items; add new menu item | `[IN PROGRESS]` |
-| `/api/menu/item/:itemId` | `PATCH`, `DELETE` | Update menu item / availability or delete item | `[PLANNED]` |
+| `/api/restaurants` | `GET`, `POST` | List/search approved restaurants; create restaurant | `[DONE]` |
+| `/api/restaurants/mine` | `GET` | List restaurants owned by current partner | `[DONE]` |
+| `/api/restaurants/:id` | `GET`, `PATCH` | Get restaurant + menu; update restaurant settings | `[DONE]` |
+| `/api/menu/mine` | `GET` | Get menu items for current partner's restaurant(s) | `[DONE]` |
+| `/api/menu/:restaurantId` | `GET`, `POST` | Get menu items; add new menu item | `[DONE]` |
+| `/api/menu/item/:itemId` | `PATCH`, `DELETE` | Update menu item / availability or delete item | `[DONE]` |
 | `/api/orders` | `GET`, `POST` | List orders (filtered by role); place new order | `[DONE]` |
 | `/api/orders/:id` | `GET` | Get single order details | `[DONE]` |
 | `/api/orders/:id/payment` | `PATCH` | Submit UPI transaction ref / confirm QR or COD payment | `[DONE]` |
-| `/api/orders/:id/status` | `PATCH` | Advance order status (role-checked) | `[PLANNED]` |
+| `/api/orders/:id/status` | `PATCH` | Advance order status (role-checked) | `[DONE]` |
 | `/api/admin/restaurants/:id/approve` | `PATCH` | Approve or suspend a restaurant | `[PLANNED]` |
 
 ---

@@ -88,3 +88,31 @@ export function updateOrderPayment(id, payload) {
 export function updateOrderStatus(id, status) {
   return api.patch(`/orders/${id}/status`, { status });
 }
+
+export function fetchMyRestaurants() {
+  return api.get('/restaurants/mine');
+}
+
+export function createRestaurant(payload) {
+  return api.post('/restaurants', payload);
+}
+
+export function updateRestaurant(id, payload) {
+  return api.patch(`/restaurants/${id}`, payload);
+}
+
+export function fetchMyMenu(restaurantId) {
+  return api.get(`/menu/mine${buildQuery({ restaurantId })}`);
+}
+
+export function createMenuItem(restaurantId, payload) {
+  return api.post(`/menu/${restaurantId}`, payload);
+}
+
+export function updateMenuItem(itemId, payload) {
+  return api.patch(`/menu/item/${itemId}`, payload);
+}
+
+export function deleteMenuItem(itemId) {
+  return api.delete(`/menu/item/${itemId}`);
+}

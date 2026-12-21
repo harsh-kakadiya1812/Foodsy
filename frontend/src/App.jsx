@@ -8,6 +8,9 @@ import RestaurantPage from './pages/customer/RestaurantPage';
 import CartPage from './pages/customer/CartPage';
 import CheckoutPage from './pages/customer/CheckoutPage';
 import OrdersPage from './pages/customer/OrdersPage';
+import RestaurantDashboard from './pages/restaurant/RestaurantDashboard';
+import ManageMenuPage from './pages/restaurant/ManageMenuPage';
+import RestaurantSettingsPage from './pages/restaurant/RestaurantSettingsPage';
 
 export default function App() {
   return (
@@ -30,6 +33,30 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={['CUSTOMER']}>
               <OrdersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/restaurant/dashboard"
+          element={
+            <ProtectedRoute allowedRoles={['RESTAURANT']}>
+              <RestaurantDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/restaurant/menu"
+          element={
+            <ProtectedRoute allowedRoles={['RESTAURANT']}>
+              <ManageMenuPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/restaurant/settings"
+          element={
+            <ProtectedRoute allowedRoles={['RESTAURANT']}>
+              <RestaurantSettingsPage />
             </ProtectedRoute>
           }
         />
