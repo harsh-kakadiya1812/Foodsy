@@ -45,6 +45,7 @@ export default function OrdersPage() {
 
   const [payingOrder, setPayingOrder] = useState(null);
   const [payingUpiUri, setPayingUpiUri] = useState('');
+  const [payingPayee, setPayingPayee] = useState(null);
   const [loadingPaymentId, setLoadingPaymentId] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
   const [switchingCodId, setSwitchingCodId] = useState(null);
@@ -90,6 +91,7 @@ export default function OrdersPage() {
       const data = await fetchOrderById(order._id);
       setPayingOrder(data.order);
       setPayingUpiUri(data.upiUri || '');
+      setPayingPayee(data.payee || null);
     } catch (err) {
       setPayModalError(err.message || 'Failed to load UPI payment details');
     } finally {
@@ -106,6 +108,7 @@ export default function OrdersPage() {
     }
     setPayingOrder(null);
     setPayingUpiUri('');
+    setPayingPayee(null);
   };
 
   const handleSwitchToCod = async (orderId) => {
@@ -131,6 +134,7 @@ export default function OrdersPage() {
       );
       setPayingOrder(data.order);
       setPayingUpiUri(data.upiUri || '');
+      setPayingPayee(data.payee || null);
     } catch (err) {
       setPayModalError(err.message || 'Failed to switch order to UPI');
     } finally {
@@ -436,6 +440,7 @@ export default function OrdersPage() {
               onClick={() => {
                 setPayingOrder(null);
                 setPayingUpiUri('');
+                setPayingPayee(null);
               }}
               aria-label="Close payment modal"
               className="absolute top-4 right-4 p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
@@ -446,6 +451,7 @@ export default function OrdersPage() {
             <UpiPaymentPanel
               order={payingOrder}
               upiUri={payingUpiUri}
+              upiPayee={payingPayee}
               onSuccess={handlePaymentSuccess}
               footer={
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -467,6 +473,7 @@ export default function OrdersPage() {
                     onClick={() => {
                       setPayingOrder(null);
                       setPayingUpiUri('');
+                      setPayingPayee(null);
                     }}
                     className="text-xs font-medium text-gray-500 hover:text-gray-800 cursor-pointer"
                   >

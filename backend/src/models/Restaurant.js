@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 
+const UPI_ID_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
+
 const restaurantSchema = new mongoose.Schema(
   {
     owner: {
@@ -11,6 +13,17 @@ const restaurantSchema = new mongoose.Schema(
     description: { type: String, trim: true, default: '' },
     cuisines: [{ type: String, trim: true }],
     address: { type: String, required: true, trim: true },
+    upiId: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+      select: false,
+      validate: {
+        validator: (value) => value === '' || UPI_ID_REGEX.test(value),
+        message: 'Please enter a valid UPI ID (e.g. restaurant@upi)',
+      },
+    },
     image: { type: String, default: '' },
     prepTimeMins: { type: Number, default: 30, min: 1 },
     isOpen: { type: Boolean, default: true },

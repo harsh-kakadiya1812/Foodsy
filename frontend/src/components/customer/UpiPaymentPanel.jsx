@@ -3,7 +3,14 @@ import { QRCodeSVG } from 'qrcode.react';
 import { QrCode } from 'lucide-react';
 import { confirmUpiIntent, updateOrderPayment } from '../../api/api';
 
-export default function UpiPaymentPanel({ order, upiUri, isIntent = false, onSuccess, footer }) {
+export default function UpiPaymentPanel({
+  order,
+  upiUri,
+  upiPayee = null,
+  isIntent = false,
+  onSuccess,
+  footer,
+}) {
   const [upiRef, setUpiRef] = useState('');
   const [confirmingPayment, setConfirmingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState(null);
@@ -57,12 +64,26 @@ export default function UpiPaymentPanel({ order, upiUri, isIntent = false, onSuc
           .
         </p>
 
-        <div className="inline-flex p-4 mt-5 bg-white border-2 border-gray-100 rounded-2xl shadow-sm">
-          <QRCodeSVG value={upiUri} size={200} />
-        </div>
+        {upiUri ? (
+          <div className="inline-flex p-4 mt-5 bg-white border-2 border-gray-100 rounded-2xl shadow-sm">
+            <QRCodeSVG value={upiUri} size={200} />
+          </div>
+        ) : (
+          <div className="mt-5 p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-800">
+            This restaurant has not configured a UPI ID yet. Please switch to Cash on Delivery.
+          </div>
+        )}
+
+        {upiPayee?.upiId && (
+          <p className="mt-3 text-xs text-gray-600">
+            Paying to:{' '}
+            <span className="font-semibold text-gray-900">{upiPayee.name || 'Restaurant'}</span>{' '}
+            (<span className="font-mono font-semibold text-gray-800">{upiPayee.upiId}</span>)
+          </p>
+        )}
 
         {order.paymentRef && (
-          <p className="mt-3 text-xs text-gray-500">
+          <p className={`${upiPayee?.upiId ? 'mt-1' : 'mt-3'} text-xs text-gray-500`}>
             Payment Ref:{' '}
             <span className="font-mono font-semibold text-gray-800">{order.paymentRef}</span>
           </p>
@@ -93,7 +114,7 @@ export default function UpiPaymentPanel({ order, upiUri, isIntent = false, onSuc
           />
           <button
             type="submit"
-            disabled={confirmingPayment}
+            disabled={confirmingPayment || !upiUri}
             className="px-5 py-2.5 rounded-xl bg-orange-600 text-white text-sm font-semibold hover:bg-orange-700 disabled:opacity-60 transition-colors cursor-pointer"
           >
             {confirmingPayment ? 'Verifying...' : 'Verify & Place Order'}

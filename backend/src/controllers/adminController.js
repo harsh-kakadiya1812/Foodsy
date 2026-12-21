@@ -145,6 +145,7 @@ const getAdminRestaurants = async (req, res) => {
     }
 
     const restaurants = await Restaurant.find(filter)
+      .select('+upiId')
       .populate('owner', 'name email phone')
       .sort({ isApproved: 1, createdAt: -1 });
 
@@ -174,7 +175,7 @@ const approveRestaurant = async (req, res) => {
       return res.status(400).json({ message: 'isApproved must be a boolean' });
     }
 
-    const restaurant = await Restaurant.findById(id);
+    const restaurant = await Restaurant.findById(id).select('+upiId');
     if (!restaurant) {
       return res.status(404).json({ message: 'Restaurant not found' });
     }

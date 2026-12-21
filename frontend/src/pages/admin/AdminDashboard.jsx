@@ -8,6 +8,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  QrCode,
   Receipt,
   RefreshCw,
   Search,
@@ -485,6 +486,18 @@ export default function AdminDashboard() {
                           {restaurant.avgRating > 0 ? restaurant.avgRating.toFixed(1) : 'New'} (
                           {restaurant.totalReviews || 0})
                         </span>
+
+                        {restaurant.upiId ? (
+                          <span className="inline-flex items-center gap-1 font-mono text-gray-700">
+                            <QrCode className="w-3.5 h-3.5 text-orange-500" />
+                            {restaurant.upiId}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 font-semibold text-amber-700">
+                            <QrCode className="w-3.5 h-3.5 text-amber-500" />
+                            No UPI ID
+                          </span>
+                        )}
 
                         {restaurant.owner && (
                           <>

@@ -2,6 +2,8 @@ const mongoose = require('mongoose');
 const Restaurant = require('../models/Restaurant');
 const MenuItem = require('../models/MenuItem');
 
+const UPI_ID_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
+
 function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -111,7 +113,9 @@ const getRestaurantById = async (req, res) => {
  */
 const getMyRestaurants = async (req, res) => {
   try {
-    const restaurants = await Restaurant.find({ owner: req.user._id }).sort({ createdAt: 1 });
+    const restaurants = await Restaurant.find({ owner: req.user._id })
+      .select('+upiId')
+      .sort({ createdAt: 1 });
     return res.status(200).json({
       restaurants,
       count: restaurants.length,
@@ -127,13 +131,20 @@ const getMyRestaurants = async (req, res) => {
  */
 const createRestaurant = async (req, res) => {
   try {
-    const { name, description, cuisines, address, image, prepTimeMins, isOpen } = req.body;
+    const { name, description, cuisines, address, upiId, image, prepTimeMins, isOpen } = req.body;
 
     if (!name || !String(name).trim()) {
       return res.status(400).json({ message: 'Restaurant name is required' });
     }
     if (!address || !String(address).trim()) {
       return res.status(400).json({ message: 'Restaurant address is required' });
+    }
+
+    const cleanUpiId = upiId !== undefined ? String(upiId).trim().toLowerCase() : '';
+    if (!cleanUpiId || !UPI_ID_REGEX.test(cleanUpiId)) {
+      return res.status(400).json({
+        message: 'A valid restaurant UPI ID is required (e.g. restaurant@okhdfcbank)',
+      });
     }
 
     let parsedPrepTime = 30;
@@ -150,6 +161,7 @@ const createRestaurant = async (req, res) => {
       description: description ? String(description).trim() : '',
       cuisines: normalizeCuisines(cuisines),
       address: String(address).trim(),
+      upiId: cleanUpiId,
       image: image ? String(image).trim() : '',
       prepTimeMins: parsedPrepTime,
       isOpen: typeof isOpen === 'boolean' ? isOpen : true,
@@ -173,7 +185,7 @@ const updateRestaurant = async (req, res) => {
       return res.status(404).json({ message: 'Restaurant not found' });
     }
 
-    const restaurant = await Restaurant.findById(id);
+    const restaurant = await Restaurant.findById(id).select('+upiId');
     if (!restaurant) {
       return res.status(404).json({ message: 'Restaurant not found' });
     }
@@ -182,7 +194,7 @@ const updateRestaurant = async (req, res) => {
       return res.status(403).json({ message: 'Forbidden: you do not own this restaurant' });
     }
 
-    const { name, description, cuisines, address, image, prepTimeMins, isOpen } = req.body;
+    const { name, description, cuisines, address, upiId, image, prepTimeMins, isOpen } = req.body;
 
     if (name !== undefined) {
       if (!String(name).trim()) {
@@ -196,6 +208,16 @@ const updateRestaurant = async (req, res) => {
         return res.status(400).json({ message: 'Restaurant address cannot be empty' });
       }
       restaurant.address = String(address).trim();
+    }
+
+    if (upiId !== undefined) {
+      const cleanUpiId = String(upiId).trim().toLowerCase();
+      if (!cleanUpiId || !UPI_ID_REGEX.test(cleanUpiId)) {
+        return res.status(400).json({
+          message: 'Please enter a valid UPI ID (e.g. restaurant@okhdfcbank)',
+        });
+      }
+      restaurant.upiId = cleanUpiId;
     }
 
     if (description !== undefined) {

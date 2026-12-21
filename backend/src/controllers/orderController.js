@@ -18,10 +18,14 @@ function generatePaymentRef(orderId) {
   return `FSY${orderId.toString().slice(-8).toUpperCase()}`;
 }
 
-function buildUpiUri(record) {
-  const merchantUpiId = process.env.MERCHANT_UPI_ID || 'foodsy@upi';
+function buildUpiUri(record, restaurant) {
+  const merchantUpiId = restaurant?.upiId?.trim();
+  if (!merchantUpiId) {
+    return '';
+  }
+  const payeeName = (restaurant?.name || 'Restaurant').trim();
   const ref = record.paymentRef || generatePaymentRef(record._id);
-  return `upi://pay?pa=${encodeURIComponent(merchantUpiId)}&pn=Foodsy&am=${record.total}&cu=INR&tr=${encodeURIComponent(ref)}&tn=${encodeURIComponent(`Foodsy ${ref}`)}`;
+  return `upi://pay?pa=${encodeURIComponent(merchantUpiId)}&pn=${encodeURIComponent(payeeName)}&am=${record.total}&cu=INR&tr=${encodeURIComponent(ref)}&tn=${encodeURIComponent(`${payeeName} ${ref}`)}`;
 }
 
 async function validateCheckoutInput({ restaurantId, items, deliveryAddress }) {
@@ -45,7 +49,7 @@ async function validateCheckoutInput({ restaurantId, items, deliveryAddress }) {
     return { errorStatus: 400, errorMessage: 'Pincode must be a valid 6-digit number' };
   }
 
-  const restaurant = await Restaurant.findById(restaurantId);
+  const restaurant = await Restaurant.findById(restaurantId).select('+upiId');
   if (!restaurant) {
     return { errorStatus: 404, errorMessage: 'Restaurant not found' };
   }
@@ -171,6 +175,14 @@ const createUpiIntent = async (req, res) => {
     }
 
     const { restaurant, orderItems, cleanAddress, totals } = validated;
+
+    if (!restaurant.upiId || !restaurant.upiId.trim()) {
+      return res.status(400).json({
+        message:
+          'This restaurant has not configured a UPI ID for online payments yet. Please choose Cash on Delivery.',
+      });
+    }
+
     const intentId = new mongoose.Types.ObjectId();
 
     const intent = await PaymentIntent.create({
@@ -186,7 +198,11 @@ const createUpiIntent = async (req, res) => {
 
     return res.status(201).json({
       intent,
-      upiUri: buildUpiUri(intent),
+      upiUri: buildUpiUri(intent, restaurant),
+      payee: {
+        name: restaurant.name,
+        upiId: restaurant.upiId,
+      },
     });
   } catch (error) {
     console.error('createUpiIntent error:', error);
@@ -384,7 +400,17 @@ const getOrderById = async (req, res) => {
 
     const response = { order: orderPayload };
     if (order.paymentMethod === 'UPI_QR' && order.paymentStatus === 'PENDING') {
-      response.upiUri = buildUpiUri(order);
+      const restaurantForUpi = await Restaurant.findById(order.restaurant._id).select('+upiId');
+      if (restaurantForUpi?.upiId?.trim()) {
+        response.upiUri = buildUpiUri(order, restaurantForUpi);
+        response.payee = {
+          name: restaurantForUpi.name,
+          upiId: restaurantForUpi.upiId,
+        };
+      } else {
+        response.upiUri = '';
+        response.payee = null;
+      }
     }
 
     return res.status(200).json(response);
@@ -430,6 +456,15 @@ const updateOrderPayment = async (req, res) => {
           message: 'Only newly placed COD orders can be switched to UPI payment',
         });
       }
+
+      const restaurantForUpi = await Restaurant.findById(order.restaurant).select('+upiId');
+      if (!restaurantForUpi?.upiId?.trim()) {
+        return res.status(400).json({
+          message:
+            'This restaurant has not configured a UPI ID for online payments yet. Please continue with Cash on Delivery.',
+        });
+      }
+
       if (!order.paymentRef) {
         order.paymentRef = generatePaymentRef(order._id);
         await order.save();
@@ -441,7 +476,11 @@ const updateOrderPayment = async (req, res) => {
 
       return res.status(200).json({
         order: populatedOrder,
-        upiUri: buildUpiUri(populatedOrder),
+        upiUri: buildUpiUri(populatedOrder, restaurantForUpi),
+        payee: {
+          name: restaurantForUpi.name,
+          upiId: restaurantForUpi.upiId,
+        },
       });
     }
 

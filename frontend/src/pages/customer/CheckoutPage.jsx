@@ -42,6 +42,7 @@ export default function CheckoutPage() {
   const [pendingIntent, setPendingIntent] = useState(null);
   const [placedOrder, setPlacedOrder] = useState(null);
   const [upiUri, setUpiUri] = useState('');
+  const [upiPayee, setUpiPayee] = useState(null);
   const [switchingToCod, setSwitchingToCod] = useState(false);
   const [switchingToUpi, setSwitchingToUpi] = useState(false);
 
@@ -95,6 +96,7 @@ export default function CheckoutPage() {
         const data = await createUpiIntent(orderPayload);
         setPendingIntent(data.intent);
         setUpiUri(data.upiUri || '');
+        setUpiPayee(data.payee || null);
       } else {
         const data = await createOrder({
           ...orderPayload,
@@ -114,12 +116,14 @@ export default function CheckoutPage() {
     setPendingIntent(null);
     setPlacedOrder(updatedOrder);
     setUpiUri('');
+    setUpiPayee(null);
     clearCart();
   };
 
   const handleCancelPendingAndBack = () => {
     setPendingIntent(null);
     setUpiUri('');
+    setUpiPayee(null);
   };
 
   const handleSwitchPendingToCod = async () => {
@@ -139,6 +143,7 @@ export default function CheckoutPage() {
       setPendingIntent(null);
       setPlacedOrder(data.order);
       setUpiUri('');
+      setUpiPayee(null);
       clearCart();
     } catch (err) {
       setError(err.message || 'Failed to switch to Cash on Delivery');
@@ -155,6 +160,7 @@ export default function CheckoutPage() {
       const data = await updateOrderPayment(placedOrder._id, { paymentMethod: 'UPI_QR' });
       setPlacedOrder(data.order);
       setUpiUri(data.upiUri || '');
+      setUpiPayee(data.payee || null);
     } catch (err) {
       setError(err.message || 'Failed to switch to UPI payment');
     } finally {
@@ -175,6 +181,7 @@ export default function CheckoutPage() {
           <UpiPaymentPanel
             order={pendingIntent}
             upiUri={upiUri}
+            upiPayee={upiPayee}
             isIntent
             onSuccess={handleUpiPaymentSuccess}
             footer={
@@ -220,6 +227,7 @@ export default function CheckoutPage() {
             <UpiPaymentPanel
               order={placedOrder}
               upiUri={upiUri}
+              upiPayee={upiPayee}
               onSuccess={handleUpiPaymentSuccess}
               footer={
                 <div className="flex justify-end">

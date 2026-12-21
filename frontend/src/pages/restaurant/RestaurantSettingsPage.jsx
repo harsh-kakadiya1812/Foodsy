@@ -2,9 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Clock, Loader2, Plus, Store, AlertCircle } from 'lucide-react';
 import { createRestaurant, fetchMyRestaurants, updateRestaurant } from '../../api/api';
 
+const UPI_ID_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
+
 const EMPTY_FORM = {
   name: '',
   address: '',
+  upiId: '',
   cuisines: '',
   prepTimeMins: '30',
   description: '',
@@ -17,6 +20,7 @@ function toFormState(restaurant) {
   return {
     name: restaurant.name || '',
     address: restaurant.address || '',
+    upiId: restaurant.upiId || '',
     cuisines: Array.isArray(restaurant.cuisines) ? restaurant.cuisines.join(', ') : '',
     prepTimeMins: String(restaurant.prepTimeMins || 30),
     description: restaurant.description || '',
@@ -112,6 +116,12 @@ export default function RestaurantSettingsPage() {
       return;
     }
 
+    const cleanUpiId = form.upiId.trim().toLowerCase();
+    if (!cleanUpiId || !UPI_ID_REGEX.test(cleanUpiId)) {
+      setError('Please enter a valid UPI ID (e.g. restaurant@okhdfcbank).');
+      return;
+    }
+
     const parsedPrepTime = Number(form.prepTimeMins);
     if (!Number.isFinite(parsedPrepTime) || parsedPrepTime < 1) {
       setError('Preparation time must be at least 1 minute.');
@@ -121,6 +131,7 @@ export default function RestaurantSettingsPage() {
     const payload = {
       name: form.name.trim(),
       address: form.address.trim(),
+      upiId: cleanUpiId,
       cuisines: form.cuisines
         .split(',')
         .map((c) => c.trim())
@@ -250,6 +261,15 @@ export default function RestaurantSettingsPage() {
         </div>
       )}
 
+      {selectedRestaurant && !selectedRestaurant.upiId && (
+        <div className="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-800 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>
+            UPI ID not set. Customers cannot pay via UPI QR until you add your merchant UPI ID below.
+          </span>
+        </div>
+      )}
+
       {error && (
         <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700 flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
@@ -325,6 +345,23 @@ export default function RestaurantSettingsPage() {
             className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
             required
           />
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-gray-700 mb-1">
+            Merchant UPI ID (for receiving payments) *
+          </label>
+          <input
+            type="text"
+            value={form.upiId}
+            onChange={(e) => setForm((prev) => ({ ...prev, upiId: e.target.value }))}
+            placeholder="e.g. spiceroute@okhdfcbank"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-orange-400"
+            required
+          />
+          <p className="text-xs text-gray-500 mt-1">
+            Customer UPI QR payments will be sent directly to this UPI ID.
+          </p>
         </div>
 
         <div>
