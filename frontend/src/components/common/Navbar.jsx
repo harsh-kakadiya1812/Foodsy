@@ -72,9 +72,11 @@ export default function Navbar() {
               <div className="hidden sm:flex items-center gap-2 text-sm text-gray-700">
                 <UserIcon className="w-4 h-4 text-gray-400" />
                 <span className="font-medium">{user.name}</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 font-medium">
-                  {user.role}
-                </span>
+                {(user.role === 'RESTAURANT' || user.role === 'ADMIN') && (
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 font-medium">
+                    {user.role}
+                  </span>
+                )}
               </div>
               <button
                 type="button"
