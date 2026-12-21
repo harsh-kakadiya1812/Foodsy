@@ -132,3 +132,27 @@ export function updateAddress(addressId, payload) {
 export function deleteAddress(addressId) {
   return api.delete(`/auth/addresses/${addressId}`);
 }
+
+export function fetchAdminStats() {
+  return api.get('/admin/stats');
+}
+
+export function fetchAdminRestaurants(params = {}) {
+  return api.get(`/admin/restaurants${buildQuery(params)}`);
+}
+
+export function approveRestaurant(id, isApproved) {
+  return api.patch(`/admin/restaurants/${id}/approve`, { isApproved });
+}
+
+export function fetchAdminOrders(params = {}) {
+  return api.get(`/admin/orders${buildQuery(params)}`);
+}
+
+export function createReview(payload) {
+  return api.post('/reviews', payload);
+}
+
+export function fetchRestaurantReviews(restaurantId) {
+  return api.get(`/reviews/restaurant/${restaurantId}`);
+}

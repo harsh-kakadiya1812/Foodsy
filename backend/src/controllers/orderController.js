@@ -3,6 +3,7 @@ const Order = require('../models/Order');
 const PaymentIntent = require('../models/PaymentIntent');
 const Restaurant = require('../models/Restaurant');
 const MenuItem = require('../models/MenuItem');
+const Review = require('../models/Review');
 const {
   COD_CANCEL_WINDOW_MINS,
   calculateOrderTotals,
@@ -311,6 +312,23 @@ const getOrders = async (req, res) => {
       .populate('driver', 'name phone')
       .sort({ createdAt: -1 });
 
+    if (req.user.role === 'CUSTOMER' && orders.length > 0) {
+      const reviews = await Review.find({
+        order: { $in: orders.map((o) => o._id) },
+      }).select('order rating comment createdAt');
+
+      const reviewByOrderId = new Map(
+        reviews.map((review) => [review.order.toString(), review])
+      );
+
+      const ordersWithReviews = orders.map((order) => ({
+        ...order.toObject(),
+        review: reviewByOrderId.get(order._id.toString()) || null,
+      }));
+
+      return res.status(200).json({ orders: ordersWithReviews });
+    }
+
     return res.status(200).json({ orders });
   } catch (error) {
     console.error('getOrders error:', error);
@@ -356,7 +374,15 @@ const getOrderById = async (req, res) => {
       return res.status(403).json({ message: 'Forbidden: you cannot access this order' });
     }
 
-    const response = { order };
+    const orderPayload = order.toObject();
+    if (isCustomerOwner || isAdmin) {
+      const review = await Review.findOne({ order: order._id }).select(
+        'order rating comment createdAt'
+      );
+      orderPayload.review = review || null;
+    }
+
+    const response = { order: orderPayload };
     if (order.paymentMethod === 'UPI_QR' && order.paymentStatus === 'PENDING') {
       response.upiUri = buildUpiUri(order);
     }

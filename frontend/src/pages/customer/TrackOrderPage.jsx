@@ -14,12 +14,14 @@ import {
   QrCode,
   Receipt,
   RefreshCw,
+  Star,
   Store,
   Truck,
   XCircle,
 } from 'lucide-react';
 import { fetchOrderById } from '../../api/api';
 import StatusBadge from '../../components/common/StatusBadge';
+import ReviewModal from '../../components/customer/ReviewModal';
 
 const TRACKING_STEPS = [
   { key: 'PLACED', label: 'Order Placed', icon: Receipt },
@@ -39,6 +41,7 @@ export default function TrackOrderPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [showReviewModal, setShowReviewModal] = useState(false);
 
   const loadOrder = useCallback(
     async ({ silent = false } = {}) => {
@@ -370,6 +373,79 @@ export default function TrackOrderPage() {
           )}
         </section>
       </div>
+
+      {/* Customer Review Section */}
+      {order.status === 'DELIVERED' && (
+        <section className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+          {order.review ? (
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h2 className="text-sm font-bold text-gray-900">Your Review</h2>
+                <span className="text-[11px] text-gray-400">
+                  {new Date(order.review.createdAt).toLocaleDateString()}
+                </span>
+              </div>
+              <div className="flex items-center gap-1 mb-2">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star
+                    key={star}
+                    className={`w-4 h-4 ${
+                      star <= order.review.rating
+                        ? 'fill-amber-400 text-amber-400'
+                        : 'text-gray-200'
+                    }`}
+                  />
+                ))}
+                <span className="ml-1.5 text-xs font-semibold text-gray-700">
+                  {order.review.rating}/5
+                </span>
+              </div>
+              {order.review.comment ? (
+                <p className="text-sm text-gray-600">{order.review.comment}</p>
+              ) : (
+                <p className="text-xs text-gray-400 italic">No written comment added.</p>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-sm font-bold text-gray-900">How was your meal?</h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Share a rating and quick review for {order.restaurant?.name || 'this restaurant'}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReviewModal(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-semibold hover:bg-orange-700 transition-colors cursor-pointer"
+              >
+                <Star className="w-4 h-4 fill-white" />
+                <span>Rate &amp; Review Order</span>
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {showReviewModal && (
+        <ReviewModal
+          order={order}
+          onClose={() => setShowReviewModal(false)}
+          onSuccess={({ review }) => {
+            setOrder((prev) => ({
+              ...prev,
+              review: {
+                _id: review._id,
+                order: review.order,
+                rating: review.rating,
+                comment: review.comment,
+                createdAt: review.createdAt,
+              },
+            }));
+            setShowReviewModal(false);
+          }}
+        />
+      )}
     </main>
   );
 }

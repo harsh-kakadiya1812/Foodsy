@@ -6,6 +6,8 @@ const Restaurant = require('./models/Restaurant');
 const MenuItem = require('./models/MenuItem');
 const Order = require('./models/Order');
 const Review = require('./models/Review');
+const { calculateOrderTotals } = require('./utils/orderState');
+const { recalculateRestaurantRating } = require('./controllers/reviewController');
 
 const seedData = async () => {
   await connectDB();
@@ -66,16 +68,18 @@ const seedData = async () => {
       role: 'DRIVER',
     },
     {
-      name: 'Admin User',
+      name: 'Harsh',
       email: 'admin@foodsy.dev',
       phone: '9876543214',
-      password: 'password123',
+      password: '123456',
       role: 'ADMIN',
     },
   ]);
 
+  const customer = users[0];
   const owner1 = users[1];
   const owner2 = users[2];
+  const driver = users[3];
 
   console.log('Creating sample restaurants...');
   const restaurants = await Restaurant.create([
@@ -89,8 +93,8 @@ const seedData = async () => {
       prepTimeMins: 30,
       isOpen: true,
       isApproved: true,
-      avgRating: 4.5,
-      totalReviews: 12,
+      avgRating: 0,
+      totalReviews: 0,
     },
     {
       owner: owner2._id,
@@ -102,8 +106,8 @@ const seedData = async () => {
       prepTimeMins: 25,
       isOpen: true,
       isApproved: true,
-      avgRating: 4.3,
-      totalReviews: 8,
+      avgRating: 0,
+      totalReviews: 0,
     },
     {
       owner: owner1._id,
@@ -115,8 +119,21 @@ const seedData = async () => {
       prepTimeMins: 20,
       isOpen: true,
       isApproved: true,
-      avgRating: 4.7,
-      totalReviews: 5,
+      avgRating: 0,
+      totalReviews: 0,
+    },
+    {
+      owner: owner2._id,
+      name: 'Bombay Burger Co.',
+      description: 'Juicy smash burgers, crispy fries, and thick shakes.',
+      cuisines: ['Burgers', 'Fast Food', 'Beverages'],
+      address: 'HSR Layout Sector 2, Bengaluru',
+      image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800',
+      prepTimeMins: 22,
+      isOpen: true,
+      isApproved: false,
+      avgRating: 0,
+      totalReviews: 0,
     },
   ]);
 
@@ -226,10 +243,145 @@ const seedData = async () => {
       isVeg: true,
       isAvailable: true,
     },
+
+    // Bombay Burger Co. (pending approval)
+    {
+      restaurant: restaurants[3]._id,
+      name: 'Classic Smash Burger',
+      description: 'Double seared patty with cheddar, caramelized onions, and house sauce.',
+      category: 'Main Course',
+      price: 260,
+      isVeg: false,
+      isAvailable: true,
+    },
+    {
+      restaurant: restaurants[3]._id,
+      name: 'Loaded Cheese Fries',
+      description: 'Crispy salted fries drizzled with warm jalapeno cheese sauce.',
+      category: 'Starters',
+      price: 150,
+      isVeg: true,
+      isAvailable: true,
+    },
+  ]);
+
+  console.log('Creating sample delivered orders and reviews...');
+  const defaultAddress = {
+    label: customer.addresses[0].label,
+    street: customer.addresses[0].street,
+    city: customer.addresses[0].city,
+    pincode: customer.addresses[0].pincode,
+  };
+
+  const spiceOrderItems = [
+    {
+      menuItem: menuItems[0]._id,
+      name: menuItems[0].name,
+      price: menuItems[0].price,
+      quantity: 1,
+    },
+    {
+      menuItem: menuItems[1]._id,
+      name: menuItems[1].name,
+      price: menuItems[1].price,
+      quantity: 1,
+    },
+  ];
+
+  const napoliOrderItems = [
+    {
+      menuItem: menuItems[5]._id,
+      name: menuItems[5].name,
+      price: menuItems[5].price,
+      quantity: 1,
+    },
+    {
+      menuItem: menuItems[7]._id,
+      name: menuItems[7].name,
+      price: menuItems[7].price,
+      quantity: 1,
+    },
+  ];
+
+  const greenBowlOrderItems = [
+    {
+      menuItem: menuItems[8]._id,
+      name: menuItems[8].name,
+      price: menuItems[8].price,
+      quantity: 1,
+    },
+    {
+      menuItem: menuItems[10]._id,
+      name: menuItems[10].name,
+      price: menuItems[10].price,
+      quantity: 1,
+    },
+  ];
+
+  const orders = await Order.create([
+    {
+      customer: customer._id,
+      restaurant: restaurants[0]._id,
+      driver: driver._id,
+      items: spiceOrderItems,
+      deliveryAddress: defaultAddress,
+      ...calculateOrderTotals(spiceOrderItems),
+      paymentMethod: 'UPI_QR',
+      paymentStatus: 'PAID',
+      paymentRef: 'FSYSEED0001',
+      upiTransactionRef: '412345678901',
+      status: 'DELIVERED',
+    },
+    {
+      customer: customer._id,
+      restaurant: restaurants[1]._id,
+      driver: driver._id,
+      items: napoliOrderItems,
+      deliveryAddress: defaultAddress,
+      ...calculateOrderTotals(napoliOrderItems),
+      paymentMethod: 'COD',
+      paymentStatus: 'PAID',
+      status: 'DELIVERED',
+    },
+    {
+      customer: customer._id,
+      restaurant: restaurants[2]._id,
+      driver: driver._id,
+      items: greenBowlOrderItems,
+      deliveryAddress: defaultAddress,
+      ...calculateOrderTotals(greenBowlOrderItems),
+      paymentMethod: 'UPI_QR',
+      paymentStatus: 'PAID',
+      paymentRef: 'FSYSEED0003',
+      upiTransactionRef: '412345678902',
+      status: 'DELIVERED',
+    },
+  ]);
+
+  const reviews = await Review.create([
+    {
+      order: orders[0]._id,
+      customer: customer._id,
+      restaurant: restaurants[0]._id,
+      rating: 5,
+      comment: 'Rich Butter Chicken and super fresh Paneer Tikka!',
+    },
+    {
+      order: orders[1]._id,
+      customer: customer._id,
+      restaurant: restaurants[1]._id,
+      rating: 4,
+      comment: 'Crispy sourdough Margherita pizza, delivered hot.',
+    },
+  ]);
+
+  await Promise.all([
+    recalculateRestaurantRating(restaurants[0]._id),
+    recalculateRestaurantRating(restaurants[1]._id),
   ]);
 
   console.log(
-    `Seeded ${users.length} users, ${restaurants.length} restaurants, and ${menuItems.length} menu items.`
+    `Seeded ${users.length} users, ${restaurants.length} restaurants (1 pending approval), ${menuItems.length} menu items, ${orders.length} delivered orders, and ${reviews.length} reviews.`
   );
   console.log('Demo logins (password: password123):');
   console.log('  CUSTOMER:   customer@foodsy.dev');

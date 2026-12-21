@@ -14,6 +14,7 @@ import DeliveryDashboard from './pages/delivery/DeliveryDashboard';
 import RestaurantDashboard from './pages/restaurant/RestaurantDashboard';
 import ManageMenuPage from './pages/restaurant/ManageMenuPage';
 import RestaurantSettingsPage from './pages/restaurant/RestaurantSettingsPage';
+import AdminDashboard from './pages/admin/AdminDashboard';
 
 export default function App() {
   return (
@@ -84,6 +85,14 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={['RESTAURANT']}>
               <RestaurantSettingsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminDashboard />
             </ProtectedRoute>
           }
         />

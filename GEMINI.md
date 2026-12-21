@@ -124,7 +124,7 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 | `/restaurant/menu` | Restaurant | Add/edit/delete menu items & availability toggle | `[DONE]` |
 | `/restaurant/settings` | Restaurant | Restaurant profile & open/close toggle | `[DONE]` |
 | `/delivery` | Delivery | Available/assigned delivery jobs & status updates | `[DONE]` |
-| `/admin` | Admin | Approve/suspend restaurants & view platform stats | `[PLANNED]` |
+| `/admin` | Admin | Approve/suspend restaurants & view platform stats | `[DONE]` |
 
 ### Backend API Routes (Express)
 
@@ -144,10 +144,17 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 | `/api/menu/:restaurantId` | `GET`, `POST` | Get menu items; add new menu item | `[DONE]` |
 | `/api/menu/item/:itemId` | `PATCH`, `DELETE` | Update menu item / availability or delete item | `[DONE]` |
 | `/api/orders` | `GET`, `POST` | List orders (filtered by role); place new order | `[DONE]` |
+| `/api/orders/upi-intent` | `POST` | Create a UPI QR payment intent | `[DONE]` |
+| `/api/orders/upi-intent/:id/confirm` | `POST` | Confirm 12-digit UTR & create paid order | `[DONE]` |
 | `/api/orders/:id` | `GET` | Get single order details | `[DONE]` |
 | `/api/orders/:id/payment` | `PATCH` | Submit UPI transaction ref / confirm QR or COD payment | `[DONE]` |
 | `/api/orders/:id/status` | `PATCH` | Advance order status (role-checked) | `[DONE]` |
-| `/api/admin/restaurants/:id/approve` | `PATCH` | Approve or suspend a restaurant | `[PLANNED]` |
+| `/api/admin/stats` | `GET` | Get platform-wide metrics (users, restaurants, orders, revenue) | `[DONE]` |
+| `/api/admin/restaurants` | `GET` | List all restaurants (approved & pending) with filters | `[DONE]` |
+| `/api/admin/restaurants/:id/approve` | `PATCH` | Approve or suspend a restaurant | `[DONE]` |
+| `/api/admin/orders` | `GET` | List all platform orders with optional status filter | `[DONE]` |
+| `/api/reviews` | `POST` | Submit rating (1–5) & comment for a delivered order | `[DONE]` |
+| `/api/reviews/restaurant/:restaurantId` | `GET` | Get public reviews & rating summary for a restaurant | `[DONE]` |
 
 ---
 

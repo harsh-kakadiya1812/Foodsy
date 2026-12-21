@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Clock, Loader2, MapPin, Search, ShoppingBag, Star, UtensilsCrossed } from 'lucide-react';
-import { fetchRestaurantById } from '../../api/api';
+import { fetchRestaurantById, fetchRestaurantReviews } from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import MenuItemCard from '../../components/customer/MenuItemCard';
@@ -13,6 +13,7 @@ export default function RestaurantPage() {
 
   const [restaurant, setRestaurant] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -35,9 +36,13 @@ export default function RestaurantPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchRestaurantById(id);
+      const [data, reviewData] = await Promise.all([
+        fetchRestaurantById(id),
+        fetchRestaurantReviews(id).catch(() => ({ reviews: [] })),
+      ]);
       setRestaurant(data.restaurant);
       setMenuItems(data.menuItems || []);
+      setReviews(reviewData.reviews || []);
     } catch (err) {
       setError(err.message || 'Failed to load restaurant');
     } finally {
@@ -295,6 +300,72 @@ export default function RestaurantPage() {
           ))}
         </div>
       )}
+
+      {/* Customer Reviews */}
+      <section className="mt-10 pt-8 border-t border-gray-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 className="text-lg font-bold text-gray-900">
+            Customer Reviews
+            <span className="ml-2 text-xs font-medium text-gray-400">
+              ({reviews.length})
+            </span>
+          </h2>
+          {restaurant.totalReviews > 0 && (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700 bg-green-50 px-2.5 py-1 rounded-lg">
+              <Star className="w-3.5 h-3.5 fill-green-600 text-green-600" />
+              {restaurant.avgRating.toFixed(1)} average from {restaurant.totalReviews}{' '}
+              {restaurant.totalReviews === 1 ? 'review' : 'reviews'}
+            </span>
+          )}
+        </div>
+
+        {reviews.length === 0 ? (
+          <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center">
+            <Star className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+            <p className="text-sm font-medium text-gray-600">No reviews yet</p>
+            <p className="text-xs text-gray-400 mt-1">
+              Be the first to rate this restaurant after your order is delivered.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {reviews.map((review) => (
+              <article
+                key={review._id}
+                className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-gray-900">
+                      {review.customer?.name || 'Foodsy Customer'}
+                    </p>
+                    <p className="text-[11px] text-gray-400 mt-0.5">
+                      {new Date(review.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-amber-50 border border-amber-200">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`w-3.5 h-3.5 ${
+                          star <= review.rating
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-gray-200'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+                {review.comment && (
+                  <p className="text-sm text-gray-600 mt-3 leading-relaxed">
+                    {review.comment}
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Sticky Bottom Cart Bar */}
       {canPlaceOrders && itemCount > 0 && (

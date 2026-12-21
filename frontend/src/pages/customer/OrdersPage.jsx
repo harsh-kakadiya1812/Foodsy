@@ -8,12 +8,14 @@ import {
   QrCode,
   Receipt,
   RefreshCw,
+  Star,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
 import { fetchOrderById, fetchOrders, updateOrderPayment, updateOrderStatus } from '../../api/api';
 import { useCart } from '../../context/CartContext';
 import UpiPaymentPanel from '../../components/customer/UpiPaymentPanel';
+import ReviewModal from '../../components/customer/ReviewModal';
 
 const STATUS_BADGE_STYLES = {
   PENDING_PAYMENT: 'bg-amber-50 text-amber-700',
@@ -48,6 +50,7 @@ export default function OrdersPage() {
   const [switchingCodId, setSwitchingCodId] = useState(null);
   const [switchingUpiId, setSwitchingUpiId] = useState(null);
   const [payModalError, setPayModalError] = useState(null);
+  const [reviewingOrder, setReviewingOrder] = useState(null);
   const [now, setNow] = useState(() => Date.now());
 
   const hasActiveCodCancelWindow = orders.some(
@@ -133,6 +136,26 @@ export default function OrdersPage() {
     } finally {
       setSwitchingUpiId(null);
     }
+  };
+
+  const handleReviewSuccess = ({ review }) => {
+    setOrders((prev) =>
+      prev.map((o) =>
+        o._id === reviewingOrder?._id
+          ? {
+              ...o,
+              review: {
+                _id: review._id,
+                order: review.order,
+                rating: review.rating,
+                comment: review.comment,
+                createdAt: review.createdAt,
+              },
+            }
+          : o
+      )
+    );
+    setReviewingOrder(null);
   };
 
   const loadOrders = useCallback(async () => {
@@ -368,6 +391,22 @@ export default function OrdersPage() {
                           </button>
                         </>
                       )}
+                    {order.status === 'DELIVERED' &&
+                      (order.review ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                          <span>Rated {order.review.rating}/5</span>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setReviewingOrder(order)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-400 bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition-colors cursor-pointer"
+                        >
+                          <Star className="w-3.5 h-3.5 text-amber-500" />
+                          <span>Rate &amp; Review</span>
+                        </button>
+                      ))}
                     <Link
                       to={`/orders/${order._id}`}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-gray-700 text-xs font-semibold hover:border-orange-400 hover:text-orange-600 transition-colors"
@@ -438,6 +477,14 @@ export default function OrdersPage() {
             />
           </div>
         </div>
+      )}
+
+      {reviewingOrder && (
+        <ReviewModal
+          order={reviewingOrder}
+          onClose={() => setReviewingOrder(null)}
+          onSuccess={handleReviewSuccess}
+        />
       )}
     </main>
   );
