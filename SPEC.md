@@ -60,9 +60,21 @@ This document defines the exact data models, user flows, API contracts, and acce
 - `total`: Number (server-calculated)
 - `paymentMethod`: Enum `['UPI_QR', 'COD']`
 - `paymentStatus`: Enum `['PENDING', 'PAID', 'FAILED']` (default `'PENDING'`)
-- `upiTransactionRef`: String (optional UTR / reference submitted by customer)
-- `status`: Enum `['PLACED', 'CONFIRMED', 'PREPARING', 'READY', 'PICKED_UP', 'DELIVERED', 'CANCELLED']` (default `'PLACED'`)
+- `paymentRef`: String (optional internal reference, e.g., `FSY...`)
+- `upiTransactionRef`: String (optional 12-digit numeric UTR submitted by customer, partial unique index)
+- `status`: Enum `['PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PREPARING', 'READY', 'PICKED_UP', 'DELIVERED', 'CANCELLED']` (default `'PLACED'`)
 - `timestamps`: `true`
+
+### `PaymentIntent`
+- `customer`: ObjectId (`User`, required)
+- `restaurant`: ObjectId (`Restaurant`, required)
+- `items`: Array of `{ menuItem, name, price, quantity }` *(snapshot at checkout)*
+- `deliveryAddress`: `{ label, street, city, pincode }` *(snapshot at checkout)*
+- `subtotal`, `deliveryFee`, `tax`, `total`: Number (server-calculated)
+- `paymentRef`: String (required, unique)
+- `status`: Enum `['PENDING', 'COMPLETED', 'CANCELLED']` (default `'PENDING'`)
+- `order`: ObjectId (`Order`, default `null`)
+- `expiresAt`: Date (default `+30` mins, MongoDB TTL index)
 
 ### `Review`
 - `order`: ObjectId (`Order`, unique, required)
@@ -77,7 +89,8 @@ This document defines the exact data models, user flows, API contracts, and acce
 
 Allowed transitions (`backend/src/utils/orderState.js`):
 
-- `PLACED` → `CONFIRMED` (Restaurant) | `CANCELLED` (Customer or Restaurant)
+- `PENDING_PAYMENT` → `PLACED` | `CANCELLED`
+- `PLACED` → `PENDING_PAYMENT` | `CONFIRMED` (Restaurant) | `CANCELLED` (Customer within 5-min window for COD, or Restaurant)
 - `CONFIRMED` → `PREPARING` (Restaurant) | `CANCELLED` (Restaurant)
 - `PREPARING` → `READY` (Restaurant)
 - `READY` → `PICKED_UP` (Driver — claims order if `driver === null`)
@@ -89,17 +102,15 @@ Any invalid transition must return `409 Conflict`.
 
 ---
 
-## 4. UPI QR Payment Flow
+## 4. UPI QR Payment & COD Flow
 
 1. Customer selects **UPI QR Code** on `/checkout`.
-2. Frontend calls `POST /api/orders` with `{ restaurantId, items: [{ menuItemId, quantity }], deliveryAddress, paymentMethod: 'UPI_QR' }`.
-3. Backend validates restaurant (`isOpen && isApproved`), validates every item (`isAvailable`), computes `subtotal`, `deliveryFee`, `tax`, and `total` from DB prices, saves the `Order`, and returns the order + a UPI URI:
-   `upi://pay?pa=<MERCHANT_UPI_ID>&pn=Foodsy&am=<total>&cu=INR&tn=Order_<orderId>`
+2. Frontend calls `POST /api/orders/upi-intent` with `{ restaurantId, items: [{ menuItemId, quantity }], deliveryAddress }`.
+3. Backend validates restaurant (`isOpen && isApproved`), validates every item (`isAvailable`), computes `subtotal`, `deliveryFee` (`₹40`, free at `>= ₹499`), `tax` (`5%` GST), and `total` from DB prices, saves a `PaymentIntent` (30-min expiry), and returns the intent + a UPI URI:
+   `upi://pay?pa=<MERCHANT_UPI_ID>&pn=Foodsy&am=<total>&cu=INR&tr=<paymentRef>&tn=Foodsy%20<paymentRef>`
 4. Frontend renders the UPI URI as a QR code using `qrcode.react`.
-5. Customer either:
-   - Submits a 12-digit UTR / transaction reference (`PATCH /api/orders/:id/payment`), or
-   - Uses the **Demo: Confirm Payment** button (in development) to mark `paymentStatus = 'PAID'`.
-6. For **Cash on Delivery (`COD`)**, `paymentStatus` remains `'PENDING'` until the driver marks the order `DELIVERED` (auto-updates to `'PAID'`).
+5. Customer submits their 12-digit numeric UTR (`POST /api/orders/upi-intent/:id/confirm`), which checks uniqueness and creates the `Order` as `status: 'PLACED'` and `paymentStatus: 'PAID'`.
+6. For **Cash on Delivery (`COD`)**, `POST /api/orders` creates the `Order` directly (`status: 'PLACED'`, `paymentStatus: 'PENDING'`). Customers can switch a newly placed COD order to UPI via `PATCH /api/orders/:id/payment` or cancel within 5 minutes. When a driver marks a COD order `DELIVERED`, payment is settled.
 
 ---
 
