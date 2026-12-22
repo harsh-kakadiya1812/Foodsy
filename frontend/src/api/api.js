@@ -160,3 +160,7 @@ export function fetchRestaurantReviews(restaurantId) {
 export function fetchFirebaseToken() {
   return api.get('/auth/firebase-token');
 }
+
+export function reverseGeocode(lat, lng) {
+  return api.get(`/geo/reverse${buildQuery({ lat, lng })}`);
+}
