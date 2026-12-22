@@ -2,7 +2,7 @@
 
 **Foodsy** is a full-stack, multi-role food delivery web application, built with the **MERN Stack** (MongoDB, Express.js, React with Vite, and Node.js).
 
-It connects **Customers**, **Restaurant Partners**, **Delivery Partners**, and **Platform Admins** with role-based dashboards, server-side pricing, a strict order state machine, live order tracking, **per-restaurant UPI QR Code** & **Cash on Delivery (COD)** payments, and customer reviews.
+It connects **Customers**, **Restaurant Partners**, **Delivery Partners**, and **Platform Admins** with role-based dashboards, server-side pricing, a strict order state machine, **real-time order tracking via Firebase Firestore**, **per-restaurant UPI QR Code** & **Cash on Delivery (COD)** payments, and customer reviews.
 
 ---
 
@@ -27,16 +27,16 @@ It connects **Customers**, **Restaurant Partners**, **Delivery Partners**, and *
 - 📍 Manage profile details and saved delivery addresses
 - 📲 Checkout with **dynamic UPI QR Code** paid directly to the restaurant (`qrcode.react` + 12-digit UTR verification) or **💵 Cash on Delivery (COD)**
 - 🔄 Switch between COD and UPI on newly placed orders, or cancel eligible COD orders within 5 minutes
-- ⏱️ Track live order status (auto-polling every 5 seconds)
+- ⏱️ Track live order status in **real time via Firebase Cloud Firestore** (`Live` badge, with 30s fallback polling when disconnected)
 - ⭐ Rate and review delivered orders (1–5 stars + optional comment)
 
 ### 👨‍🍳 Restaurant Partner
 - 🏪 Create and manage restaurant profile, cuisines, prep time, open/closed status, and **merchant UPI ID** (for receiving customer QR payments directly)
 - 🍲 Add, edit, delete menu items and toggle item availability
-- 🧾 View incoming orders queue, accept or reject orders, and update kitchen status (`CONFIRMED` → `PREPARING` → `READY`)
+- 🧾 View incoming orders queue in real time, accept or reject orders, and update kitchen status (`CONFIRMED` → `PREPARING` → `READY`)
 
 ### 🛵 Delivery Partner
-- 📦 View available `READY` orders and assigned deliveries
+- 📦 View available `READY` orders and assigned deliveries in real time
 - 🚚 Claim pickup (`PICKED_UP`) and mark orders delivered (`DELIVERED`, auto-settling COD payments)
 
 ### 🛡️ Platform Admin
@@ -50,10 +50,11 @@ It connects **Customers**, **Restaurant Partners**, **Delivery Partners**, and *
 
 | Layer | Technologies |
 | :--- | :--- |
-| **🖥️ Frontend** | React 19, Vite 8, React Router 7, Tailwind CSS 4, Lucide Icons, `qrcode.react`, native `fetch` |
-| **⚙️ Backend** | Node.js, Express 5, Mongoose 9, MongoDB / MongoDB Atlas, `jsonwebtoken`, `bcryptjs`, `cors`, `dotenv`, `multer` |
+| **🖥️ Frontend** | React 19, Vite 8, React Router 7, Tailwind CSS 4, Lucide Icons, `qrcode.react`, `firebase` (Auth & Firestore), native `fetch` |
+| **⚙️ Backend** | Node.js, Express 5, Mongoose 9, MongoDB / MongoDB Atlas, `firebase-admin` (v14), `jsonwebtoken`, `bcryptjs`, `cors`, `dotenv`, `multer` |
+| **🔥 Real-Time** | Firebase Cloud Firestore (`liveOrders` signal mirror) + Firebase Custom Token Auth |
 | **🧰 Tooling** | `nodemon`, `oxlint` |
-| **☁️ Deployment** | Vercel (Frontend), Render (Backend), MongoDB Atlas (Database) |
+| **☁️ Deployment** | Vercel (Frontend), Render (Backend), MongoDB Atlas (Database), Firebase (Real-Time) |
 
 ---
 
@@ -64,7 +65,8 @@ foodsy/
 ├── backend/
 │   ├── src/
 │   │   ├── config/
-│   │   │   └── db.js
+│   │   │   ├── db.js
+│   │   │   └── firebase.js      # Firebase Admin init, Custom Tokens & Firestore mirror
 │   │   ├── controllers/
 │   │   │   ├── adminController.js
 │   │   │   ├── authController.js
@@ -98,6 +100,8 @@ foodsy/
 │   ├── src/
 │   │   ├── api/
 │   │   │   └── api.js
+│   │   ├── config/
+│   │   │   └── firebase.js      # Firebase Web SDK init (Auth & Firestore)
 │   │   ├── components/
 │   │   │   ├── common/          # Navbar, ProtectedRoute, StatusBadge
 │   │   │   ├── customer/        # RestaurantCard, MenuItemCard, UpiPaymentPanel, ReviewModal
@@ -105,7 +109,8 @@ foodsy/
 │   │   │   └── restaurant/      # MenuForm, OrderCard
 │   │   ├── context/
 │   │   │   ├── AuthContext.jsx
-│   │   │   └── CartContext.jsx
+│   │   │   ├── CartContext.jsx
+│   │   │   └── FirebaseContext.jsx # Custom Token sign-in & live readiness state
 │   │   ├── pages/
 │   │   │   ├── admin/           # AdminDashboard
 │   │   │   ├── auth/            # LoginPage, RegisterPage
@@ -127,8 +132,9 @@ foodsy/
 ## 🚀 Getting Started
 
 ### 📋 Prerequisites
-- Node.js (v20+ / v22 LTS recommended)
+- Node.js (**v22 LTS recommended** — required by `firebase-admin` v14)
 - MongoDB (local instance or MongoDB Atlas cluster)
+- Firebase project with **Cloud Firestore** & **Authentication** enabled (enable one sign-in provider such as *Anonymous* so Custom Token auth is active)
 
 ### 1. Clone the repository
 ```bash
@@ -145,14 +151,22 @@ PORT=5000
 MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/foodsy?retryWrites=true&w=majority
 JWT_SECRET=replace_with_a_strong_secret
 FRONTEND_URL=http://localhost:5173
+# Optional locally if backend/firebase-service-account.json is present; required on Render
+FIREBASE_SERVICE_ACCOUNT_JSON=
 ```
 
 **`frontend/.env`**
 ```env
 VITE_API_URL=http://localhost:5000/api
+VITE_FIREBASE_API_KEY=your_firebase_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_APP_ID=your_firebase_app_id
 ```
 
 > 📲 **Note:** Each restaurant sets its own **merchant UPI ID** in `/restaurant/settings`, so no global merchant UPI ID env variable is required.
+>
+> 🔥 **Note:** For local development, place your Firebase Admin private key at `backend/firebase-service-account.json` (already ignored by `.gitignore`). On Render, paste its minified single-line JSON into `FIREBASE_SERVICE_ACCOUNT_JSON`.
 
 ### 3. Install dependencies
 ```bash
@@ -210,6 +224,18 @@ npm run dev
 
 ---
 
+## 🔥 Real-Time Sync (Firebase Firestore)
+
+Foodsy uses a **hybrid MongoDB + Firebase** setup so MongoDB stays the single source of truth while updates push instantly to all connected clients:
+
+1. Express validates every write (JWT, ownership, pricing, state machine, atomic driver claim) and saves it to **MongoDB Atlas**.
+2. `syncOrderToFirestore` mirrors a lightweight, non-sensitive signal document to **`liveOrders/{orderId}`** (`orderId`, `customerId`, `restaurantId`, `driverId`, `status`, `paymentStatus`, `updatedAt` — never `password` or `upiId`).
+3. Logged-in clients fetch a **Firebase Custom Token** (`GET /api/auth/firebase-token`) carrying `{ role, restaurantIds }` claims and sign in with `signInWithCustomToken`.
+4. **Firestore Security Rules** block all direct client writes and allow reads strictly by role/ownership.
+5. `TrackOrderPage`, `OrdersPage`, `RestaurantDashboard`, `DeliveryDashboard`, and `AdminDashboard` listen with `onSnapshot` and re-fetch fresh data from Express whenever an order changes (with a `Live` / `Fallback` badge and 30s fallback polling only if disconnected).
+
+---
+
 ## 🧭 Routes & API Reference
 
 ### 🖥️ Frontend Routes
@@ -221,7 +247,7 @@ npm run dev
 | `/login`, `/register` | Public | 🔑 Authentication |
 | `/checkout` | `CUSTOMER` | 📲 Address selection, fee breakdown, UPI QR / COD |
 | `/orders` | `CUSTOMER` | 🧾 Order history, payment switching, cancel, review |
-| `/orders/:id` | `CUSTOMER` | ⏱️ Live order status tracker (5s polling) & review |
+| `/orders/:id` | `CUSTOMER` | ⏱️ Live order status tracker (real-time via Firebase Firestore) & review |
 | `/profile` | `CUSTOMER` | 📍 Profile & saved delivery addresses |
 | `/restaurant/dashboard` | `RESTAURANT` | 👨‍🍳 Incoming orders queue & kitchen transitions |
 | `/restaurant/menu` | `RESTAURANT` | 🍲 Menu CRUD & availability toggles |
@@ -235,6 +261,7 @@ npm run dev
 | **💓 Health** | `/api/health` | `GET` | Public |
 | **🔑 Auth** | `/api/auth/register`, `/api/auth/login` | `POST` | Public |
 | **🔑 Auth** | `/api/auth/me` | `GET` | Authenticated |
+| **🔥 Auth** | `/api/auth/firebase-token` | `GET` | Authenticated |
 | **🔑 Auth** | `/api/auth/profile` | `PATCH` | Authenticated |
 | **📍 Auth** | `/api/auth/addresses` | `POST` | Authenticated |
 | **📍 Auth** | `/api/auth/addresses/:addressId` | `PATCH`, `DELETE` | Authenticated |
@@ -285,11 +312,11 @@ Foodsy is deployed with a split frontend/backend setup:
    - **Root Directory:** `backend`
    - **Build Command:** `npm install`
    - **Start Command:** `npm start`
-   - **Env Vars:** `MONGO_URI`, `JWT_SECRET`, `NODE_ENV=production`, `NODE_VERSION=22`, `FRONTEND_URL=https://foodsy-sepia.vercel.app`
+   - **Env Vars:** `MONGO_URI`, `JWT_SECRET`, `NODE_ENV=production`, `NODE_VERSION=22`, `FRONTEND_URL=https://foodsy-sepia.vercel.app`, `FIREBASE_SERVICE_ACCOUNT_JSON` (minified single-line JSON)
 3. **Frontend — Vercel:**
    - **Root Directory:** `frontend`
    - **Framework Preset:** `Vite` (`npm run build`, output `dist`)
-   - **Env Var:** `VITE_API_URL=https://foodsy-9i0n.onrender.com/api`
+   - **Env Vars:** `VITE_API_URL=https://foodsy-9i0n.onrender.com/api`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`
    - [`frontend/vercel.json`](frontend/vercel.json) rewrites all paths to `/index.html` so refreshing nested React Router routes works without 404s.
 
 ---
@@ -301,7 +328,8 @@ Foodsy is deployed with a split frontend/backend setup:
 - JWT authentication (`authMiddleware`) and role enforcement (`roleMiddleware`)
 - Strict ownership checks on restaurants, menu items, orders, addresses, and reviews
 - Server-side price, delivery fee, and GST calculation with order item snapshots
-- Never commit `.env` files (use `.env.example` as a template)
+- Firestore Security Rules block all direct client writes (`allow write: if false`) and restrict reads via Firebase Custom Token claims (`role`, `restaurantIds`); only non-sensitive tracking fields are mirrored (never `password` or `upiId`)
+- Never commit `.env` files or Firebase service account JSON keys (use `.env.example` as a template; `firebase-service-account*.json` is gitignored)
 
 ---
 
