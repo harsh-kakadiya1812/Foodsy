@@ -36,6 +36,7 @@ const seedData = async () => {
           city: 'Bengaluru',
           pincode: '560038',
           isDefault: true,
+          location: { type: 'Point', coordinates: [77.6408, 12.9784] },
         },
         {
           label: 'Office',
@@ -43,6 +44,7 @@ const seedData = async () => {
           city: 'Bengaluru',
           pincode: '560103',
           isDefault: false,
+          location: { type: 'Point', coordinates: [77.6762, 12.926] },
         },
       ],
     },
@@ -89,6 +91,7 @@ const seedData = async () => {
       description: 'Authentic North Indian curries, tandoor specials, and biryanis.',
       cuisines: ['North Indian', 'Biryani', 'Mughlai'],
       address: '12th Main, Indiranagar, Bengaluru',
+      location: { type: 'Point', coordinates: [77.6387, 12.9719] },
       upiId: 'spiceroute@upi',
       image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=800',
       prepTimeMins: 30,
@@ -103,6 +106,7 @@ const seedData = async () => {
       description: 'Hand-stretched sourdough pizzas, pastas, and Italian desserts.',
       cuisines: ['Italian', 'Pizza', 'Fast Food'],
       address: '80 Feet Road, Koramangala, Bengaluru',
+      location: { type: 'Point', coordinates: [77.6245, 12.9352] },
       upiId: 'napolipizza@upi',
       image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800',
       prepTimeMins: 25,
@@ -117,6 +121,7 @@ const seedData = async () => {
       description: 'Fresh wholesome bowls, salads, and cold-pressed juices.',
       cuisines: ['Healthy', 'Salads', 'Beverages'],
       address: 'Church Street, Bengaluru',
+      location: { type: 'Point', coordinates: [77.6066, 12.9756] },
       upiId: 'greenbowl@upi',
       image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800',
       prepTimeMins: 20,
@@ -131,6 +136,7 @@ const seedData = async () => {
       description: 'Juicy smash burgers, crispy fries, and thick shakes.',
       cuisines: ['Burgers', 'Fast Food', 'Beverages'],
       address: 'HSR Layout Sector 2, Bengaluru',
+      location: { type: 'Point', coordinates: [77.6412, 12.9121] },
       upiId: 'bombayburger@upi',
       image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800',
       prepTimeMins: 22,
@@ -275,6 +281,10 @@ const seedData = async () => {
     street: customer.addresses[0].street,
     city: customer.addresses[0].city,
     pincode: customer.addresses[0].pincode,
+    location: {
+      type: 'Point',
+      coordinates: [...customer.addresses[0].location.coordinates],
+    },
   };
 
   const spiceOrderItems = [

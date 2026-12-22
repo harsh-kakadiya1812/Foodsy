@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const geoPointSchema = require('./geoPointSchema');
 
 const UPI_ID_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
 
@@ -13,6 +14,7 @@ const restaurantSchema = new mongoose.Schema(
     description: { type: String, trim: true, default: '' },
     cuisines: [{ type: String, trim: true }],
     address: { type: String, required: true, trim: true },
+    location: { type: geoPointSchema, default: undefined },
     upiId: {
       type: String,
       trim: true,
@@ -33,5 +35,7 @@ const restaurantSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+restaurantSchema.index({ location: '2dsphere' }, { sparse: true });
 
 module.exports = mongoose.model('Restaurant', restaurantSchema);

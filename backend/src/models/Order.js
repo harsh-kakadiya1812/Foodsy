@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const geoPointSchema = require('./geoPointSchema');
 
 const orderItemSchema = new mongoose.Schema(
   {
@@ -25,6 +26,7 @@ const deliveryAddressSchema = new mongoose.Schema(
       trim: true,
       match: [/^\d{6}$/, 'Pincode must be a 6-digit number'],
     },
+    location: { type: geoPointSchema, default: undefined },
   },
   { _id: false }
 );

@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /liveOrders/{orderId} {
+      allow read: if request.auth != null
+        && (
+          resource.data.customerId == request.auth.uid
+          || resource.data.driverId == request.auth.uid
+          || (resource.data.status == 'READY' && resource.data.driverId == null && request.auth.token.role == 'DRIVER')
+          || (request.auth.token.restaurantIds is list && resource.data.restaurantId in request.auth.token.restaurantIds)
+          || request.auth.token.role == 'ADMIN'
+        );
+      allow write: if false; // Backend Admin SDK only
+    }
+
+    match /driverLocations/{orderId} {
+      function orderData() {
+        return get(/databases/$(database)/documents/liveOrders/$(orderId)).data;
+      }
+
+      // Only the assigned DRIVER can write, only while order status is PICKED_UP
+      allow create, update: if request.auth != null
+        && request.auth.token.role == 'DRIVER'
+        && orderData().driverId == request.auth.uid
+        && orderData().status == 'PICKED_UP'
+        && request.resource.data.keys().hasOnly([
+          'lat', 'lng', 'bearing', 'accuracy', 'isSimulated', 'updatedAt'
+        ])
+        && request.resource.data.lat is number
+        && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+        && request.resource.data.lng is number
+        && request.resource.data.lng >= -180 && request.resource.data.lng <= 180
+        && (!('bearing' in request.resource.data)
+            || request.resource.data.bearing == null
+            || (request.resource.data.bearing is number
+                && request.resource.data.bearing >= 0
+                && request.resource.data.bearing <= 360))
+        && (!('accuracy' in request.resource.data)
+            || request.resource.data.accuracy == null
+            || (request.resource.data.accuracy is number
+                && request.resource.data.accuracy >= 0))
+        && (!('isSimulated' in request.resource.data)
+            || request.resource.data.isSimulated is bool)
+        && request.resource.data.updatedAt == request.time;
+
+      // Customer, assigned Driver, owning Restaurant, or Admin can read
+      allow read: if request.auth != null
+        && (
+          orderData().customerId == request.auth.uid
+          || orderData().driverId == request.auth.uid
+          || (request.auth.token.restaurantIds is list && orderData().restaurantId in request.auth.token.restaurantIds)
+          || request.auth.token.role == 'ADMIN'
+        );
+
+      allow delete: if false; // Cleaned up by Backend Admin SDK on DELIVERED/CANCELLED
+    }
+  }
+}

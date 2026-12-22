@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const geoPointSchema = require('./geoPointSchema');
 
 const addressSchema = new mongoose.Schema(
   {
@@ -13,6 +14,7 @@ const addressSchema = new mongoose.Schema(
       match: [/^\d{6}$/, 'Pincode must be a 6-digit number'],
     },
     isDefault: { type: Boolean, default: false },
+    location: { type: geoPointSchema, default: undefined },
   },
   { _id: true }
 );
