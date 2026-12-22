@@ -6,6 +6,18 @@ It connects **Customers**, **Restaurant Partners**, **Delivery Partners**, and *
 
 ---
 
+## 🌐 Live Demo
+
+| Service | URL |
+| :--- | :--- |
+| **🖥️ Frontend (Vercel)** | [https://foodsy-sepia.vercel.app](https://foodsy-sepia.vercel.app) |
+| **⚙️ Backend API (Render)** | [https://foodsy-9i0n.onrender.com](https://foodsy-9i0n.onrender.com) |
+| **💓 Health Check** | [https://foodsy-9i0n.onrender.com/api/health](https://foodsy-9i0n.onrender.com/api/health) |
+
+> ⏱️ **Note:** The backend runs on Render's free tier, so the first request after ~15 minutes of inactivity may take 30–60 seconds to wake up.
+
+---
+
 ## ✨ Features
 
 ### 🛍️ Customer
@@ -41,6 +53,7 @@ It connects **Customers**, **Restaurant Partners**, **Delivery Partners**, and *
 | **🖥️ Frontend** | React 19, Vite 8, React Router 7, Tailwind CSS 4, Lucide Icons, `qrcode.react`, native `fetch` |
 | **⚙️ Backend** | Node.js, Express 5, Mongoose 9, MongoDB / MongoDB Atlas, `jsonwebtoken`, `bcryptjs`, `cors`, `dotenv`, `multer` |
 | **🧰 Tooling** | `nodemon`, `oxlint` |
+| **☁️ Deployment** | Vercel (Frontend), Render (Backend), MongoDB Atlas (Database) |
 
 ---
 
@@ -101,6 +114,7 @@ foodsy/
 │   │   │   └── restaurant/      # RestaurantDashboard, ManageMenuPage, RestaurantSettingsPage
 │   │   ├── App.jsx
 │   │   └── main.jsx
+│   ├── vercel.json              # SPA rewrite rule for React Router
 │   └── package.json
 ├── .env.example
 ├── GEMINI.md
@@ -113,7 +127,7 @@ foodsy/
 ## 🚀 Getting Started
 
 ### 📋 Prerequisites
-- Node.js (v18+ recommended)
+- Node.js (v20+ / v22 LTS recommended)
 - MongoDB (local instance or MongoDB Atlas cluster)
 
 ### 1. Clone the repository
@@ -130,6 +144,7 @@ Create `backend/.env` and `frontend/.env` based on [`.env.example`](.env.example
 PORT=5000
 MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/foodsy?retryWrites=true&w=majority
 JWT_SECRET=replace_with_a_strong_secret
+FRONTEND_URL=http://localhost:5173
 ```
 
 **`frontend/.env`**
@@ -261,9 +276,28 @@ npm run dev
 
 ---
 
+## ☁️ Deployment
+
+Foodsy is deployed with a split frontend/backend setup:
+
+1. **Database — MongoDB Atlas:** Allow network access (`0.0.0.0/0`) and include `/foodsy?retryWrites=true&w=majority` at the end of `MONGO_URI`.
+2. **Backend — Render (Web Service):**
+   - **Root Directory:** `backend`
+   - **Build Command:** `npm install`
+   - **Start Command:** `npm start`
+   - **Env Vars:** `MONGO_URI`, `JWT_SECRET`, `NODE_ENV=production`, `NODE_VERSION=22`, `FRONTEND_URL=https://foodsy-sepia.vercel.app`
+3. **Frontend — Vercel:**
+   - **Root Directory:** `frontend`
+   - **Framework Preset:** `Vite` (`npm run build`, output `dist`)
+   - **Env Var:** `VITE_API_URL=https://foodsy-9i0n.onrender.com/api`
+   - [`frontend/vercel.json`](frontend/vercel.json) rewrites all paths to `/index.html` so refreshing nested React Router routes works without 404s.
+
+---
+
 ## 🔒 Security Highlights
 - Passwords hashed with `bcryptjs` and excluded from queries by default (`select: false`)
 - Restaurant merchant `upiId` excluded from public APIs (`select: false`) and only returned to the owning partner, admins, or the authorized paying customer
+- CORS origin allowlist controlled via `FRONTEND_URL` in `backend/src/server.js` (supports comma-separated origins + `http://localhost:5173`)
 - JWT authentication (`authMiddleware`) and role enforcement (`roleMiddleware`)
 - Strict ownership checks on restaurants, menu items, orders, addresses, and reviews
 - Server-side price, delivery fee, and GST calculation with order item snapshots
