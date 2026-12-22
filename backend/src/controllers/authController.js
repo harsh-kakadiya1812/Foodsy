@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Restaurant = require('../models/Restaurant');
+const { isFirebaseEnabled, createFirebaseCustomToken } = require('../config/firebase');
 
 const SELF_REGISTER_ROLES = ['CUSTOMER', 'RESTAURANT', 'DRIVER'];
 const PHONE_REGEX = /^\d{10}$/;
@@ -113,6 +115,33 @@ const getMe = async (req, res) => {
     return res.status(200).json({ user: sanitizeUser(req.user) });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to fetch current user' });
+  }
+};
+
+/**
+ * GET /api/auth/firebase-token
+ * Mint a Firebase Custom Token containing the user's Foodsy role and owned restaurantIds.
+ */
+const getFirebaseToken = async (req, res) => {
+  try {
+    if (!isFirebaseEnabled()) {
+      return res.status(503).json({ message: 'Firebase real-time sync is not configured' });
+    }
+
+    let restaurantIds = [];
+    if (req.user.role === 'RESTAURANT') {
+      const ownedRestaurants = await Restaurant.find({ owner: req.user._id }).select('_id');
+      restaurantIds = ownedRestaurants.map((r) => r._id.toString());
+    }
+
+    const token = await createFirebaseCustomToken(req.user, restaurantIds);
+    return res.status(200).json({
+      token,
+      restaurantIds,
+    });
+  } catch (error) {
+    console.error('getFirebaseToken error:', error);
+    return res.status(500).json({ message: 'Failed to create Firebase auth token' });
   }
 };
 
@@ -302,6 +331,7 @@ module.exports = {
   register,
   login,
   getMe,
+  getFirebaseToken,
   updateProfile,
   addAddress,
   updateAddress,

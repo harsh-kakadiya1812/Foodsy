@@ -156,3 +156,7 @@ export function createReview(payload) {
 export function fetchRestaurantReviews(restaurantId) {
   return api.get(`/reviews/restaurant/${restaurantId}`);
 }
+
+export function fetchFirebaseToken() {
+  return api.get('/auth/firebase-token');
+}

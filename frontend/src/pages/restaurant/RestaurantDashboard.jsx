@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import {
   AlertCircle,
   ClipboardList,
@@ -10,11 +11,13 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import { fetchMyRestaurants, fetchOrders, updateOrderStatus } from '../../api/api';
+import { useFirebase } from '../../context/FirebaseContext';
 import OrderCard from '../../components/restaurant/OrderCard';
 
 const ACTIVE_STATUSES = ['PLACED', 'CONFIRMED', 'PREPARING', 'READY'];
 
 export default function RestaurantDashboard() {
+  const { db, isFirebaseReady, firebaseRestaurantIds, refreshFirebaseAuth } = useFirebase();
   const [restaurants, setRestaurants] = useState([]);
   const [orders, setOrders] = useState([]);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState('ALL');
@@ -50,11 +53,66 @@ export default function RestaurantDashboard() {
 
   useEffect(() => {
     loadDashboard();
+  }, [loadDashboard]);
+
+  const restaurantIdsKey = useMemo(
+    () => firebaseRestaurantIds.slice().sort().join(','),
+    [firebaseRestaurantIds]
+  );
+
+  // If the partner added a restaurant since the last token mint, refresh Firebase claims
+  useEffect(() => {
+    if (!isFirebaseReady || restaurants.length === 0) return;
+    const known = new Set(firebaseRestaurantIds);
+    const hasMissing = restaurants.some((r) => !known.has(r._id));
+    if (hasMissing) {
+      refreshFirebaseAuth();
+    }
+  }, [isFirebaseReady, restaurants, firebaseRestaurantIds, refreshFirebaseAuth]);
+
+  useEffect(() => {
+    if (!db || !isFirebaseReady || firebaseRestaurantIds.length === 0) return undefined;
+
+    const chunks = [];
+    for (let i = 0; i < firebaseRestaurantIds.length; i += 30) {
+      chunks.push(firebaseRestaurantIds.slice(i, i + 30));
+    }
+
+    const unsubscribers = chunks.map((chunk) => {
+      let isFirstSnapshot = true;
+      const restaurantOrdersQuery = query(
+        collection(db, 'liveOrders'),
+        where('restaurantId', 'in', chunk)
+      );
+
+      return onSnapshot(
+        restaurantOrdersQuery,
+        () => {
+          if (isFirstSnapshot) {
+            isFirstSnapshot = false;
+            return;
+          }
+          loadDashboard({ silent: true });
+        },
+        (err) => {
+          console.warn('Firestore restaurant orders listener error:', err.message);
+        }
+      );
+    });
+
+    return () => {
+      unsubscribers.forEach((unsub) => unsub());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db, isFirebaseReady, restaurantIdsKey, loadDashboard]);
+
+  useEffect(() => {
+    if (isFirebaseReady) return undefined;
     const timer = setInterval(() => {
       loadDashboard({ silent: true });
-    }, 10000);
+    }, 30000);
     return () => clearInterval(timer);
-  }, [loadDashboard]);
+  }, [isFirebaseReady, loadDashboard]);
 
   const handleStatusUpdate = async (orderId, nextStatus) => {
     setActionError(null);
@@ -138,6 +196,20 @@ export default function RestaurantDashboard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border ${
+              isFirebaseReady
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-amber-50 text-amber-700 border-amber-200'
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                isFirebaseReady ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+              }`}
+            />
+            {isFirebaseReady ? 'Live' : 'Fallback'}
+          </span>
           <button
             type="button"
             onClick={() => loadDashboard({ silent: true })}

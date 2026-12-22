@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { collection, onSnapshot } from 'firebase/firestore';
 import {
   AlertCircle,
   CheckCircle2,
@@ -25,6 +26,7 @@ import {
   fetchAdminRestaurants,
   fetchAdminStats,
 } from '../../api/api';
+import { useFirebase } from '../../context/FirebaseContext';
 import StatusBadge from '../../components/common/StatusBadge';
 
 const RESTAURANT_FILTERS = [
@@ -46,6 +48,7 @@ const ORDER_STATUS_OPTIONS = [
 ];
 
 export default function AdminDashboard() {
+  const { db, isFirebaseReady } = useFirebase();
   const [activeTab, setActiveTab] = useState('restaurants');
 
   const [stats, setStats] = useState(null);
@@ -145,6 +148,27 @@ export default function AdminDashboard() {
     };
   }, [orderStatusFilter, loading]);
 
+  useEffect(() => {
+    if (!db || !isFirebaseReady) return undefined;
+
+    let isFirstSnapshot = true;
+    const unsubscribe = onSnapshot(
+      collection(db, 'liveOrders'),
+      () => {
+        if (isFirstSnapshot) {
+          isFirstSnapshot = false;
+          return;
+        }
+        Promise.all([loadStats(), loadOrders()]).catch(() => {});
+      },
+      (err) => {
+        console.warn('Firestore admin orders listener error:', err.message);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [db, isFirebaseReady, loadStats, loadOrders]);
+
   const handleRefreshAll = async () => {
     setRefreshing(true);
     setError(null);
@@ -204,15 +228,31 @@ export default function AdminDashboard() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleRefreshAll}
-          disabled={refreshing}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60 transition-colors cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-          <span>Refresh</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border ${
+              isFirebaseReady
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-amber-50 text-amber-700 border-amber-200'
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                isFirebaseReady ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+              }`}
+            />
+            {isFirebaseReady ? 'Live' : 'Fallback'}
+          </span>
+          <button
+            type="button"
+            onClick={handleRefreshAll}
+            disabled={refreshing}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
       {error && (

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { doc, onSnapshot } from 'firebase/firestore';
 import {
   AlertCircle,
   ArrowLeft,
@@ -20,6 +21,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { fetchOrderById } from '../../api/api';
+import { useFirebase } from '../../context/FirebaseContext';
 import StatusBadge from '../../components/common/StatusBadge';
 import ReviewModal from '../../components/customer/ReviewModal';
 
@@ -36,6 +38,7 @@ const TERMINAL_STATUSES = ['DELIVERED', 'CANCELLED'];
 
 export default function TrackOrderPage() {
   const { id } = useParams();
+  const { db, isFirebaseReady } = useFirebase();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -72,12 +75,36 @@ export default function TrackOrderPage() {
   const isTerminal = order ? TERMINAL_STATUSES.includes(order.status) : false;
 
   useEffect(() => {
-    if (!order || isTerminal) return undefined;
+    if (!db || !isFirebaseReady || !id) return undefined;
+
+    let isFirstSnapshot = true;
+    const orderDocRef = doc(db, 'liveOrders', id);
+    const unsubscribe = onSnapshot(
+      orderDocRef,
+      (snapshot) => {
+        if (isFirstSnapshot) {
+          isFirstSnapshot = false;
+          return;
+        }
+        if (snapshot.exists()) {
+          loadOrder({ silent: true });
+        }
+      },
+      (err) => {
+        console.warn('Firestore order listener error:', err.message);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [db, isFirebaseReady, id, loadOrder]);
+
+  useEffect(() => {
+    if (!order || isTerminal || isFirebaseReady) return undefined;
     const timer = setInterval(() => {
       loadOrder({ silent: true });
-    }, 5000);
+    }, 30000);
     return () => clearInterval(timer);
-  }, [order, isTerminal, loadOrder]);
+  }, [order, isTerminal, isFirebaseReady, loadOrder]);
 
   if (loading) {
     return (
@@ -136,14 +163,34 @@ export default function TrackOrderPage() {
             <StatusBadge status={order.status} />
           </div>
           {lastUpdated && (
-            <p className="text-xs text-gray-500 mt-1 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" />
-              <span>
-                {isTerminal
-                  ? `Last updated ${lastUpdated.toLocaleTimeString()}`
-                  : `Live tracking (updates every 5s) • Last checked ${lastUpdated.toLocaleTimeString()}`}
+            <div className="text-xs text-gray-500 mt-1 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" />
+                <span>
+                  {isTerminal
+                    ? `Last updated ${lastUpdated.toLocaleTimeString()}`
+                    : isFirebaseReady
+                    ? `Real-time via Firebase • Last updated ${lastUpdated.toLocaleTimeString()}`
+                    : `Live sync connecting… • Last checked ${lastUpdated.toLocaleTimeString()}`}
+                </span>
               </span>
-            </p>
+              {!isTerminal && (
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                    isFirebaseReady
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-amber-50 text-amber-700'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isFirebaseReady ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                    }`}
+                  />
+                  {isFirebaseReady ? 'Live' : 'Fallback'}
+                </span>
+              )}
+            </div>
           )}
         </div>
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Clock, Loader2, Plus, Store, AlertCircle } from 'lucide-react';
 import { createRestaurant, fetchMyRestaurants, updateRestaurant } from '../../api/api';
+import { useFirebase } from '../../context/FirebaseContext';
 
 const UPI_ID_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
 
@@ -30,6 +31,7 @@ function toFormState(restaurant) {
 }
 
 export default function RestaurantSettingsPage() {
+  const { refreshFirebaseAuth } = useFirebase();
   const [restaurants, setRestaurants] = useState([]);
   const [selectedId, setSelectedId] = useState('new');
   const [form, setForm] = useState(EMPTY_FORM);
@@ -150,6 +152,7 @@ export default function RestaurantSettingsPage() {
         setRestaurants((prev) => [...prev, created]);
         setSelectedId(created._id);
         setForm(toFormState(created));
+        refreshFirebaseAuth();
         setSuccessMsg('Restaurant profile created! It will go live once approved by an admin.');
       } else {
         const data = await updateRestaurant(selectedRestaurant._id, payload);

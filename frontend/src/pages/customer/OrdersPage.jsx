@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import {
   Banknote,
   Clock,
@@ -13,7 +14,9 @@ import {
   X,
 } from 'lucide-react';
 import { fetchOrderById, fetchOrders, updateOrderPayment, updateOrderStatus } from '../../api/api';
+import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
+import { useFirebase } from '../../context/FirebaseContext';
 import UpiPaymentPanel from '../../components/customer/UpiPaymentPanel';
 import ReviewModal from '../../components/customer/ReviewModal';
 
@@ -38,6 +41,8 @@ function formatRemainingTime(ms) {
 }
 
 export default function OrdersPage() {
+  const { user } = useAuth();
+  const { db, isFirebaseReady } = useFirebase();
   const { restaurant: cartRestaurant, clearCart } = useCart();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -178,6 +183,32 @@ export default function OrdersPage() {
   useEffect(() => {
     loadOrders();
   }, [loadOrders]);
+
+  useEffect(() => {
+    if (!db || !isFirebaseReady || !user?._id) return undefined;
+
+    let isFirstSnapshot = true;
+    const customerOrdersQuery = query(
+      collection(db, 'liveOrders'),
+      where('customerId', '==', user._id)
+    );
+
+    const unsubscribe = onSnapshot(
+      customerOrdersQuery,
+      () => {
+        if (isFirstSnapshot) {
+          isFirstSnapshot = false;
+          return;
+        }
+        loadOrders();
+      },
+      (err) => {
+        console.warn('Firestore customer orders listener error:', err.message);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [db, isFirebaseReady, user?._id, loadOrders]);
 
   if (loading) {
     return (

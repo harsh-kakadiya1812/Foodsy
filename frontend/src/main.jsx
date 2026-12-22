@@ -4,15 +4,18 @@ import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import App from './App.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { FirebaseProvider } from './context/FirebaseContext.jsx';
 import { CartProvider } from './context/CartContext.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <CartProvider>
-          <App />
-        </CartProvider>
+        <FirebaseProvider>
+          <CartProvider>
+            <App />
+          </CartProvider>
+        </FirebaseProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

@@ -3,6 +3,7 @@ const {
   register,
   login,
   getMe,
+  getFirebaseToken,
   updateProfile,
   addAddress,
   updateAddress,
@@ -15,6 +16,7 @@ const router = express.Router();
 router.post('/register', register);
 router.post('/login', login);
 router.get('/me', authMiddleware, getMe);
+router.get('/firebase-token', authMiddleware, getFirebaseToken);
 router.patch('/profile', authMiddleware, updateProfile);
 router.post('/addresses', authMiddleware, addAddress);
 router.patch('/addresses/:addressId', authMiddleware, updateAddress);

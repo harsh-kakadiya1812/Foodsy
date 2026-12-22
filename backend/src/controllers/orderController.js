@@ -10,6 +10,7 @@ const {
   canTransition,
   isWithinCodCancelWindow,
 } = require('../utils/orderState');
+const { syncOrderToFirestore } = require('../config/firebase');
 
 const UTR_REGEX = /^\d{12}$/;
 const PINCODE_REGEX = /^\d{6}$/;
@@ -154,6 +155,7 @@ const createOrder = async (req, res) => {
       .populate('restaurant', 'name address image prepTimeMins')
       .populate('customer', 'name phone');
 
+    await syncOrderToFirestore(populatedOrder);
     return res.status(201).json({ order: populatedOrder });
   } catch (error) {
     console.error('createOrder error:', error);
@@ -287,6 +289,7 @@ const confirmUpiIntent = async (req, res) => {
       .populate('restaurant', 'name address image prepTimeMins')
       .populate('customer', 'name phone');
 
+    await syncOrderToFirestore(populatedOrder);
     return res.status(201).json({ order: populatedOrder });
   } catch (error) {
     if (error.code === 11000) {
@@ -499,6 +502,7 @@ const updateOrderPayment = async (req, res) => {
         .populate('restaurant', 'name address image prepTimeMins')
         .populate('customer', 'name phone');
 
+      await syncOrderToFirestore(populatedOrder);
       return res.status(200).json({ order: populatedOrder });
     }
 
@@ -542,6 +546,7 @@ const updateOrderPayment = async (req, res) => {
       .populate('restaurant', 'name address image prepTimeMins')
       .populate('customer', 'name phone');
 
+    await syncOrderToFirestore(populatedOrder);
     return res.status(200).json({ order: populatedOrder });
   } catch (error) {
     if (error.code === 11000) {
@@ -640,6 +645,7 @@ const updateOrderStatus = async (req, res) => {
           });
         }
 
+        await syncOrderToFirestore(claimedOrder);
         return res.status(200).json({ order: claimedOrder });
       } else if (order.driver?.toString() !== userId) {
         return res.status(403).json({ message: 'Forbidden: this delivery is not assigned to you' });
@@ -669,6 +675,7 @@ const updateOrderStatus = async (req, res) => {
       .populate('customer', 'name phone')
       .populate('driver', 'name phone');
 
+    await syncOrderToFirestore(populatedOrder);
     return res.status(200).json({ order: populatedOrder });
   } catch (error) {
     console.error('updateOrderStatus error:', error);
