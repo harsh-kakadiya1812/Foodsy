@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -13,12 +13,14 @@ import { createOrder, createUpiIntent, updateOrderPayment } from '../../api/api'
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import UpiPaymentPanel from '../../components/customer/UpiPaymentPanel';
+import LocationPicker from '../../components/common/LocationPicker';
 
 const EMPTY_ADDRESS = {
   label: 'Home',
   street: '',
   city: '',
   pincode: '',
+  location: null,
 };
 
 export default function CheckoutPage() {
@@ -52,6 +54,16 @@ export default function CheckoutPage() {
       name === 'pincode' ? value.replace(/\D/g, '').slice(0, 6) : value;
     setNewAddress((prev) => ({ ...prev, [name]: sanitizedValue }));
   };
+
+  const handleNewAddressLocationChange = useCallback((coords, addressInfo) => {
+    setNewAddress((prev) => ({
+      ...prev,
+      location: coords,
+      ...(addressInfo?.street ? { street: addressInfo.street } : {}),
+      ...(addressInfo?.city ? { city: addressInfo.city } : {}),
+      ...(addressInfo?.pincode ? { pincode: addressInfo.pincode } : {}),
+    }));
+  }, []);
 
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
@@ -89,6 +101,7 @@ export default function CheckoutPage() {
           street: deliveryAddress.street.trim(),
           city: deliveryAddress.city.trim(),
           pincode: deliveryAddress.pincode.trim(),
+          ...(deliveryAddress.location ? { location: deliveryAddress.location } : {}),
         },
       };
 
@@ -411,11 +424,19 @@ export default function CheckoutPage() {
                         <span className="text-xs font-bold uppercase tracking-wide text-gray-900">
                           {addr.label}
                         </span>
-                        {addr.isDefault && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
-                            Default
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5">
+                          {addr.location?.coordinates?.length === 2 && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <MapPin className="w-2.5 h-2.5" />
+                              Pin saved
+                            </span>
+                          )}
+                          {addr.isDefault && (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                              Default
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <p className="text-sm text-gray-600 mt-1">{addr.street}</p>
                       <p className="text-xs text-gray-500 mt-0.5">
@@ -485,6 +506,13 @@ export default function CheckoutPage() {
                     placeholder="e.g. Bengaluru"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                     required
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <LocationPicker
+                    value={newAddress.location}
+                    onChange={handleNewAddressLocationChange}
+                    label="Pin Delivery Location (Optional)"
                   />
                 </div>
               </div>

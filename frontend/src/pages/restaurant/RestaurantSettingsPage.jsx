@@ -2,12 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Clock, Loader2, Plus, Store, AlertCircle } from 'lucide-react';
 import { createRestaurant, fetchMyRestaurants, updateRestaurant } from '../../api/api';
 import { useFirebase } from '../../context/FirebaseContext';
+import LocationPicker from '../../components/common/LocationPicker';
+import { toApiCoords, toLeafletPos } from '../../utils/geo';
 
 const UPI_ID_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
 
 const EMPTY_FORM = {
   name: '',
   address: '',
+  location: null,
   upiId: '',
   cuisines: '',
   prepTimeMins: '30',
@@ -21,6 +24,7 @@ function toFormState(restaurant) {
   return {
     name: restaurant.name || '',
     address: restaurant.address || '',
+    location: toApiCoords(toLeafletPos(restaurant.location)),
     upiId: restaurant.upiId || '',
     cuisines: Array.isArray(restaurant.cuisines) ? restaurant.cuisines.join(', ') : '',
     prepTimeMins: String(restaurant.prepTimeMins || 30),
@@ -72,6 +76,23 @@ export default function RestaurantSettingsPage() {
 
   const selectedRestaurant = restaurants.find((r) => r._id === selectedId) || null;
   const isCreating = selectedId === 'new';
+
+  const handleLocationChange = useCallback((coords, addressInfo) => {
+    setForm((prev) => {
+      const next = { ...prev, location: coords };
+      if (addressInfo) {
+        const formatted =
+          addressInfo.displayName ||
+          [addressInfo.street, addressInfo.city, addressInfo.pincode]
+            .filter(Boolean)
+            .join(', ');
+        if (formatted) {
+          next.address = formatted;
+        }
+      }
+      return next;
+    });
+  }, []);
 
   const handleSelectRestaurant = (id) => {
     setError(null);
@@ -133,6 +154,11 @@ export default function RestaurantSettingsPage() {
     const payload = {
       name: form.name.trim(),
       address: form.address.trim(),
+      ...(form.location
+        ? { location: form.location }
+        : !isCreating
+        ? { location: null }
+        : {}),
       upiId: cleanUpiId,
       cuisines: form.cuisines
         .split(',')
@@ -349,6 +375,12 @@ export default function RestaurantSettingsPage() {
             required
           />
         </div>
+
+        <LocationPicker
+          value={form.location}
+          onChange={handleLocationChange}
+          label="Pin Restaurant Location on Map (Optional)"
+        />
 
         <div>
           <label className="block text-xs font-semibold text-gray-700 mb-1">

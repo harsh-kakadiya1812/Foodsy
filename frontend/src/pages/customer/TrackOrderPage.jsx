@@ -24,6 +24,8 @@ import { fetchOrderById } from '../../api/api';
 import { useFirebase } from '../../context/FirebaseContext';
 import StatusBadge from '../../components/common/StatusBadge';
 import ReviewModal from '../../components/customer/ReviewModal';
+import OrderTrackingMap from '../../components/customer/OrderTrackingMap';
+import { toLeafletPos } from '../../utils/geo';
 
 const TRACKING_STEPS = [
   { key: 'PLACED', label: 'Order Placed', icon: Receipt },
@@ -45,6 +47,7 @@ export default function TrackOrderPage() {
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [driverLocation, setDriverLocation] = useState(null);
 
   const loadOrder = useCallback(
     async ({ silent = false } = {}) => {
@@ -105,6 +108,28 @@ export default function TrackOrderPage() {
     }, 30000);
     return () => clearInterval(timer);
   }, [order, isTerminal, isFirebaseReady, loadOrder]);
+
+  const orderStatus = order?.status;
+
+  // Direct-to-Firestore live driver location stream (zero Express hits on GPS ticks)
+  useEffect(() => {
+    if (!db || !isFirebaseReady || !id || orderStatus !== 'PICKED_UP') {
+      return undefined;
+    }
+
+    const locationDocRef = doc(db, 'driverLocations', id);
+    const unsubscribe = onSnapshot(
+      locationDocRef,
+      (snapshot) => {
+        setDriverLocation(snapshot.exists() ? snapshot.data() : null);
+      },
+      (err) => {
+        console.warn('Firestore driver location listener error:', err.message);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [db, isFirebaseReady, id, orderStatus]);
 
   if (loading) {
     return (
@@ -204,6 +229,17 @@ export default function TrackOrderPage() {
           <span>Refresh</span>
         </button>
       </div>
+
+      {/* Live Delivery Map */}
+      {order.status !== 'CANCELLED' && order.status !== 'PENDING_PAYMENT' && (
+        <OrderTrackingMap
+          restaurantPos={toLeafletPos(order.restaurant?.location)}
+          customerPos={toLeafletPos(order.deliveryAddress?.location)}
+          driverLocation={order.status === 'PICKED_UP' ? driverLocation : null}
+          restaurantName={order.restaurant?.name || 'Restaurant'}
+          orderStatus={order.status}
+        />
+      )}
 
       {/* Status Timeline / Special Banners */}
       <section className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm mb-6">
