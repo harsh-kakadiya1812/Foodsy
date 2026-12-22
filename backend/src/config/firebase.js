@@ -129,8 +129,30 @@ async function syncOrderToFirestore(order) {
   }
 }
 
+/**
+ * Remove the ephemeral live driver location doc from Firestore when an order
+ * reaches a terminal state (DELIVERED or CANCELLED).
+ */
+async function clearDriverLocation(orderId) {
+  if (!isFirebaseEnabled()) {
+    return;
+  }
+
+  const cleanOrderId = toId(orderId);
+  if (!cleanOrderId) {
+    return;
+  }
+
+  try {
+    await firestoreDb.collection('driverLocations').doc(cleanOrderId).delete();
+  } catch (error) {
+    console.error(`Firestore clearDriverLocation failed for order ${cleanOrderId}:`, error.message);
+  }
+}
+
 module.exports = {
   isFirebaseEnabled,
   createFirebaseCustomToken,
   syncOrderToFirestore,
+  clearDriverLocation,
 };

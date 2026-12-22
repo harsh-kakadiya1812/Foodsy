@@ -10,7 +10,8 @@ const {
   canTransition,
   isWithinCodCancelWindow,
 } = require('../utils/orderState');
-const { syncOrderToFirestore } = require('../config/firebase');
+const { syncOrderToFirestore, clearDriverLocation } = require('../config/firebase');
+const { parseLocationInput } = require('../utils/geo');
 
 const UTR_REGEX = /^\d{12}$/;
 const PINCODE_REGEX = /^\d{6}$/;
@@ -38,7 +39,7 @@ async function validateCheckoutInput({ restaurantId, items, deliveryAddress }) {
     return { errorStatus: 400, errorMessage: 'Order must contain at least one item' };
   }
 
-  const { label, street, city, pincode } = deliveryAddress || {};
+  const { label, street, city, pincode, location } = deliveryAddress || {};
   if (!label?.trim() || !street?.trim() || !city?.trim() || !pincode?.trim()) {
     return {
       errorStatus: 400,
@@ -48,6 +49,11 @@ async function validateCheckoutInput({ restaurantId, items, deliveryAddress }) {
 
   if (!PINCODE_REGEX.test(String(pincode).trim())) {
     return { errorStatus: 400, errorMessage: 'Pincode must be a valid 6-digit number' };
+  }
+
+  const parsedLocation = parseLocationInput(location);
+  if (parsedLocation.error) {
+    return { errorStatus: 400, errorMessage: parsedLocation.error };
   }
 
   const restaurant = await Restaurant.findById(restaurantId).select('+upiId');
@@ -113,6 +119,7 @@ async function validateCheckoutInput({ restaurantId, items, deliveryAddress }) {
       street: street.trim(),
       city: city.trim(),
       pincode: String(pincode).trim(),
+      ...(parsedLocation.location ? { location: parsedLocation.location } : {}),
     },
     totals,
   };
@@ -152,7 +159,7 @@ const createOrder = async (req, res) => {
     });
 
     const populatedOrder = await Order.findById(order._id)
-      .populate('restaurant', 'name address image prepTimeMins')
+      .populate('restaurant', 'name address image prepTimeMins location')
       .populate('customer', 'name phone');
 
     await syncOrderToFirestore(populatedOrder);
@@ -286,7 +293,7 @@ const confirmUpiIntent = async (req, res) => {
     await intent.save();
 
     const populatedOrder = await Order.findById(order._id)
-      .populate('restaurant', 'name address image prepTimeMins')
+      .populate('restaurant', 'name address image prepTimeMins location')
       .populate('customer', 'name phone');
 
     await syncOrderToFirestore(populatedOrder);
@@ -326,7 +333,7 @@ const getOrders = async (req, res) => {
     }
 
     const orders = await Order.find(filter)
-      .populate('restaurant', 'name address image prepTimeMins')
+      .populate('restaurant', 'name address image prepTimeMins location')
       .populate('customer', 'name phone')
       .populate('driver', 'name phone')
       .sort({ createdAt: -1 });
@@ -367,7 +374,7 @@ const getOrderById = async (req, res) => {
     }
 
     const order = await Order.findById(id)
-      .populate('restaurant', 'name address image prepTimeMins owner')
+      .populate('restaurant', 'name address image prepTimeMins location owner')
       .populate('customer', 'name phone')
       .populate('driver', 'name phone');
 
@@ -474,7 +481,7 @@ const updateOrderPayment = async (req, res) => {
       }
 
       const populatedOrder = await Order.findById(order._id)
-        .populate('restaurant', 'name address image prepTimeMins')
+        .populate('restaurant', 'name address image prepTimeMins location')
         .populate('customer', 'name phone');
 
       return res.status(200).json({
@@ -499,7 +506,7 @@ const updateOrderPayment = async (req, res) => {
       await order.save();
 
       const populatedOrder = await Order.findById(order._id)
-        .populate('restaurant', 'name address image prepTimeMins')
+        .populate('restaurant', 'name address image prepTimeMins location')
         .populate('customer', 'name phone');
 
       await syncOrderToFirestore(populatedOrder);
@@ -543,10 +550,13 @@ const updateOrderPayment = async (req, res) => {
     await order.save();
 
     const populatedOrder = await Order.findById(order._id)
-      .populate('restaurant', 'name address image prepTimeMins')
+      .populate('restaurant', 'name address image prepTimeMins location')
       .populate('customer', 'name phone');
 
     await syncOrderToFirestore(populatedOrder);
+    if (nextStatus === 'DELIVERED' || nextStatus === 'CANCELLED') {
+      await clearDriverLocation(order._id);
+    }
     return res.status(200).json({ order: populatedOrder });
   } catch (error) {
     if (error.code === 11000) {
@@ -635,7 +645,7 @@ const updateOrderStatus = async (req, res) => {
           { $set: { driver: req.user._id, status: 'PICKED_UP' } },
           { new: true }
         )
-          .populate('restaurant', 'name address image prepTimeMins')
+          .populate('restaurant', 'name address image prepTimeMins location')
           .populate('customer', 'name phone')
           .populate('driver', 'name phone');
 
@@ -671,11 +681,14 @@ const updateOrderStatus = async (req, res) => {
     await order.save();
 
     const populatedOrder = await Order.findById(order._id)
-      .populate('restaurant', 'name address image prepTimeMins')
+      .populate('restaurant', 'name address image prepTimeMins location')
       .populate('customer', 'name phone')
       .populate('driver', 'name phone');
 
     await syncOrderToFirestore(populatedOrder);
+    if (nextStatus === 'DELIVERED' || nextStatus === 'CANCELLED') {
+      await clearDriverLocation(order._id);
+    }
     return res.status(200).json({ order: populatedOrder });
   } catch (error) {
     console.error('updateOrderStatus error:', error);

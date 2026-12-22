@@ -155,6 +155,7 @@ Status legend: `[PLANNED]` | `[IN PROGRESS]` | `[DONE]`
 | `/api/admin/orders` | `GET` | List all platform orders with optional status filter | `[DONE]` |
 | `/api/reviews` | `POST` | Submit rating (1–5) & comment for a delivered order | `[DONE]` |
 | `/api/reviews/restaurant/:restaurantId` | `GET` | Get public reviews & rating summary for a restaurant | `[DONE]` |
+| `/api/geo/reverse` | `GET` | Reverse geocode lat/lng to address via Nominatim proxy (cached) | `[DONE]` |
 
 ---
 

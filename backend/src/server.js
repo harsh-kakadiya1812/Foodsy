@@ -10,6 +10,7 @@ const menuRoutes = require('./routes/menuRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
+const geoRoutes = require('./routes/geoRoutes');
 
 const app = express();
 
@@ -61,6 +62,7 @@ app.use('/api/menu', menuRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/geo', geoRoutes);
 
 // 404 handler
 app.use((req, res) => {

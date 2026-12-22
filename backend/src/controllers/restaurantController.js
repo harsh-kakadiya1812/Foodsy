@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Restaurant = require('../models/Restaurant');
 const MenuItem = require('../models/MenuItem');
+const { isValidCoords, parseLocationInput, haversineDistanceKm } = require('../utils/geo');
 
 const UPI_ID_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
 
@@ -35,8 +36,29 @@ function parsePrepTime(value) {
  */
 const getRestaurants = async (req, res) => {
   try {
-    const { search, cuisine, veg, isOpen, sort } = req.query;
+    const { search, cuisine, veg, isOpen, sort, lat, lng } = req.query;
     const filter = { isApproved: true };
+
+    const hasLat = lat !== undefined && String(lat).trim() !== '';
+    const hasLng = lng !== undefined && String(lng).trim() !== '';
+    let referencePoint = null;
+
+    if (hasLat !== hasLng) {
+      return res.status(400).json({
+        message: 'Both lat and lng query parameters are required together',
+      });
+    }
+
+    if (hasLat && hasLng) {
+      const parsedLat = Number(lat);
+      const parsedLng = Number(lng);
+      if (!isValidCoords(parsedLng, parsedLat)) {
+        return res.status(400).json({
+          message: 'Query coordinates are out of range (lng: -180..180, lat: -90..90)',
+        });
+      }
+      referencePoint = [parsedLng, parsedLat];
+    }
 
     if (search && String(search).trim()) {
       const regex = new RegExp(escapeRegex(String(search).trim()), 'i');
@@ -67,9 +89,27 @@ const getRestaurants = async (req, res) => {
 
     const restaurants = await Restaurant.find(filter).sort(sortOption);
 
+    let result = restaurants;
+    if (referencePoint) {
+      result = restaurants.map((restaurant) => {
+        const obj = restaurant.toObject();
+        obj.distanceKm = haversineDistanceKm(referencePoint, obj.location);
+        return obj;
+      });
+
+      if (sort === 'nearest') {
+        result.sort((a, b) => {
+          const distA = a.distanceKm ?? Number.POSITIVE_INFINITY;
+          const distB = b.distanceKm ?? Number.POSITIVE_INFINITY;
+          if (distA !== distB) return distA - distB;
+          return (b.avgRating || 0) - (a.avgRating || 0);
+        });
+      }
+    }
+
     return res.status(200).json({
-      restaurants,
-      count: restaurants.length,
+      restaurants: result,
+      count: result.length,
     });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to fetch restaurants' });
@@ -131,7 +171,17 @@ const getMyRestaurants = async (req, res) => {
  */
 const createRestaurant = async (req, res) => {
   try {
-    const { name, description, cuisines, address, upiId, image, prepTimeMins, isOpen } = req.body;
+    const {
+      name,
+      description,
+      cuisines,
+      address,
+      location,
+      upiId,
+      image,
+      prepTimeMins,
+      isOpen,
+    } = req.body;
 
     if (!name || !String(name).trim()) {
       return res.status(400).json({ message: 'Restaurant name is required' });
@@ -155,12 +205,18 @@ const createRestaurant = async (req, res) => {
       }
     }
 
+    const parsedLocation = parseLocationInput(location);
+    if (parsedLocation.error) {
+      return res.status(400).json({ message: parsedLocation.error });
+    }
+
     const restaurant = await Restaurant.create({
       owner: req.user._id,
       name: String(name).trim(),
       description: description ? String(description).trim() : '',
       cuisines: normalizeCuisines(cuisines),
       address: String(address).trim(),
+      ...(parsedLocation.location ? { location: parsedLocation.location } : {}),
       upiId: cleanUpiId,
       image: image ? String(image).trim() : '',
       prepTimeMins: parsedPrepTime,
@@ -194,7 +250,17 @@ const updateRestaurant = async (req, res) => {
       return res.status(403).json({ message: 'Forbidden: you do not own this restaurant' });
     }
 
-    const { name, description, cuisines, address, upiId, image, prepTimeMins, isOpen } = req.body;
+    const {
+      name,
+      description,
+      cuisines,
+      address,
+      location,
+      upiId,
+      image,
+      prepTimeMins,
+      isOpen,
+    } = req.body;
 
     if (name !== undefined) {
       if (!String(name).trim()) {
@@ -208,6 +274,14 @@ const updateRestaurant = async (req, res) => {
         return res.status(400).json({ message: 'Restaurant address cannot be empty' });
       }
       restaurant.address = String(address).trim();
+    }
+
+    if (location !== undefined) {
+      const parsedLocation = parseLocationInput(location);
+      if (parsedLocation.error) {
+        return res.status(400).json({ message: parsedLocation.error });
+      }
+      restaurant.location = parsedLocation.location === null ? undefined : parsedLocation.location;
     }
 
     if (upiId !== undefined) {

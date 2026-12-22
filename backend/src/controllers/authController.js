@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Restaurant = require('../models/Restaurant');
 const { isFirebaseEnabled, createFirebaseCustomToken } = require('../config/firebase');
+const { parseLocationInput } = require('../utils/geo');
 
 const SELF_REGISTER_ROLES = ['CUSTOMER', 'RESTAURANT', 'DRIVER'];
 const PHONE_REGEX = /^\d{10}$/;
@@ -185,7 +186,7 @@ const updateProfile = async (req, res) => {
  */
 const addAddress = async (req, res) => {
   try {
-    const { label, street, city, pincode, isDefault } = req.body;
+    const { label, street, city, pincode, isDefault, location } = req.body;
 
     if (!label?.trim() || !street?.trim() || !city?.trim() || !pincode?.trim()) {
       return res.status(400).json({
@@ -196,6 +197,11 @@ const addAddress = async (req, res) => {
     const cleanPincode = String(pincode).trim();
     if (!PINCODE_REGEX.test(cleanPincode)) {
       return res.status(400).json({ message: 'Pincode must be a valid 6-digit number' });
+    }
+
+    const parsedLocation = parseLocationInput(location);
+    if (parsedLocation.error) {
+      return res.status(400).json({ message: parsedLocation.error });
     }
 
     const user = await User.findById(req.user._id);
@@ -216,6 +222,7 @@ const addAddress = async (req, res) => {
       city: city.trim(),
       pincode: cleanPincode,
       isDefault: shouldBeDefault,
+      ...(parsedLocation.location ? { location: parsedLocation.location } : {}),
     });
 
     await user.save();
@@ -246,7 +253,7 @@ const updateAddress = async (req, res) => {
       return res.status(404).json({ message: 'Address not found' });
     }
 
-    const { label, street, city, pincode, isDefault } = req.body;
+    const { label, street, city, pincode, isDefault, location } = req.body;
 
     if (label !== undefined) {
       if (!String(label).trim()) {
@@ -275,6 +282,14 @@ const updateAddress = async (req, res) => {
         return res.status(400).json({ message: 'Pincode must be a valid 6-digit number' });
       }
       address.pincode = cleanPincode;
+    }
+
+    if (location !== undefined) {
+      const parsedLocation = parseLocationInput(location);
+      if (parsedLocation.error) {
+        return res.status(400).json({ message: parsedLocation.error });
+      }
+      address.location = parsedLocation.location === null ? undefined : parsedLocation.location;
     }
 
     if (isDefault === true) {
