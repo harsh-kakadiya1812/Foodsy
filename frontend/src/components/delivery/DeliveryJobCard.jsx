@@ -18,7 +18,16 @@ import StatusBadge from '../common/StatusBadge';
 import { useDriverLocationBroadcast } from '../../hooks/useDriverLocationBroadcast';
 import { formatRelativeTime, toLeafletPos } from '../../utils/geo';
 
-export default function DeliveryJobCard({ order, onStatusUpdate, updatingOrderId }) {
+export default function DeliveryJobCard({
+  order,
+  onStatusUpdate,
+  updatingOrderId,
+  distanceToPickupKm = null,
+  tripDistanceKm = null,
+  waveLabel = null,
+  isNewAlert = false,
+  onPass = null,
+}) {
   const isUpdating = updatingOrderId === order._id;
   const orderCode = `#${order._id.slice(-6).toUpperCase()}`;
   const createdTime = new Date(order.createdAt).toLocaleString('en-IN', {
@@ -47,17 +56,45 @@ export default function DeliveryJobCard({ order, onStatusUpdate, updatingOrderId
   });
 
   return (
-    <article className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm flex flex-col gap-4">
+    <article
+      className={`bg-white rounded-2xl p-5 shadow-sm flex flex-col gap-4 transition-all ${
+        isNewAlert
+          ? 'border-2 border-orange-400 ring-2 ring-orange-100'
+          : 'border border-gray-200'
+      }`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-gray-100">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono font-bold text-sm text-gray-900">{orderCode}</span>
             <StatusBadge status={order.status} />
+            {isNewAlert && order.status === 'READY' && (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-600 text-white">
+                NEW
+              </span>
+            )}
+            {order.status === 'READY' && waveLabel && (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                {waveLabel}
+              </span>
+            )}
           </div>
-          <p className="inline-flex items-center gap-1 text-xs text-gray-500 mt-1">
-            <Clock className="w-3.5 h-3.5" />
-            <span>Placed {createdTime}</span>
-          </p>
+          <div className="flex flex-wrap items-center gap-2 mt-1">
+            <p className="inline-flex items-center gap-1 text-xs text-gray-500">
+              <Clock className="w-3.5 h-3.5" />
+              <span>Placed {createdTime}</span>
+            </p>
+            {order.status === 'READY' && typeof distanceToPickupKm === 'number' && (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-50 text-orange-700 border border-orange-200 tabular-nums">
+                {distanceToPickupKm.toFixed(1)} km to pickup
+              </span>
+            )}
+            {order.status === 'READY' && typeof tripDistanceKm === 'number' && (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-700 tabular-nums">
+                Trip: {tripDistanceKm.toFixed(1)} km
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="text-right">
@@ -225,15 +262,27 @@ export default function DeliveryJobCard({ order, onStatusUpdate, updatingOrderId
         </div>
 
         {order.status === 'READY' && (
-          <button
-            type="button"
-            disabled={isUpdating}
-            onClick={() => onStatusUpdate(order._id, 'PICKED_UP')}
-            className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-semibold hover:bg-orange-700 disabled:opacity-60 transition-colors cursor-pointer"
-          >
-            <Truck className="w-4 h-4" />
-            <span>{isUpdating ? 'Claiming...' : 'Accept & Mark Picked Up'}</span>
-          </button>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {onPass && (
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => onPass(order._id)}
+                className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-gray-600 text-xs font-semibold hover:bg-gray-50 hover:text-gray-900 disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                Pass
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={isUpdating}
+              onClick={() => onStatusUpdate(order._id, 'PICKED_UP')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-semibold hover:bg-orange-700 disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              <Truck className="w-4 h-4" />
+              <span>{isUpdating ? 'Claiming...' : 'Accept & Mark Picked Up'}</span>
+            </button>
+          </div>
         )}
 
         {order.status === 'PICKED_UP' && (

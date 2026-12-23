@@ -108,6 +108,9 @@ async function syncOrderToFirestore(order) {
     return;
   }
 
+  const restaurantCoords = order.restaurant?.location?.coordinates;
+  const customerCoords = order.deliveryAddress?.location?.coordinates;
+
   try {
     await firestoreDb
       .collection('liveOrders')
@@ -120,6 +123,11 @@ async function syncOrderToFirestore(order) {
           driverId: driverId || null,
           status: order.status,
           paymentStatus: order.paymentStatus,
+          restaurantLat: Array.isArray(restaurantCoords) ? Number(restaurantCoords[1]) : null,
+          restaurantLng: Array.isArray(restaurantCoords) ? Number(restaurantCoords[0]) : null,
+          customerLat: Array.isArray(customerCoords) ? Number(customerCoords[1]) : null,
+          customerLng: Array.isArray(customerCoords) ? Number(customerCoords[0]) : null,
+          readyAt: order.status === 'READY' ? FieldValue.serverTimestamp() : null,
           updatedAt: FieldValue.serverTimestamp(),
         },
         { merge: true }
