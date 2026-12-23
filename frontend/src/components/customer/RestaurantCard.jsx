@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Clock, MapPin, Star, UtensilsCrossed } from 'lucide-react';
+import { estimateEtaMins } from '../../utils/geo';
 
 export default function RestaurantCard({ restaurant }) {
   const {
@@ -13,7 +14,12 @@ export default function RestaurantCard({ restaurant }) {
     isOpen = true,
     avgRating = 0,
     totalReviews = 0,
+    distanceKm = null,
   } = restaurant;
+
+  const hasDistance = typeof distanceKm === 'number' && Number.isFinite(distanceKm);
+  const travelMins = hasDistance ? estimateEtaMins(distanceKm) : 0;
+  const displayMins = prepTimeMins + travelMins;
 
   return (
     <Link
@@ -43,9 +49,16 @@ export default function RestaurantCard({ restaurant }) {
           {isOpen ? 'Open' : 'Closed'}
         </span>
 
-        <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/95 text-gray-800 shadow-sm">
+        <span
+          title={
+            hasDistance
+              ? `${prepTimeMins} min prep + ~${travelMins} min delivery`
+              : `Est. prep time: ${prepTimeMins} mins`
+          }
+          className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/95 text-gray-800 shadow-sm"
+        >
           <Clock className="w-3.5 h-3.5 text-orange-500" />
-          {prepTimeMins} mins
+          {displayMins} mins
         </span>
       </div>
 
@@ -73,9 +86,16 @@ export default function RestaurantCard({ restaurant }) {
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 text-xs text-gray-500 pt-2 border-t border-gray-100">
-          <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-          <span className="truncate">{address}</span>
+        <div className="flex items-center justify-between gap-2 text-xs text-gray-500 pt-2 border-t border-gray-100">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+            <span className="truncate">{address}</span>
+          </div>
+          {hasDistance && (
+            <span className="shrink-0 px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200 font-semibold text-[11px] tabular-nums">
+              {distanceKm.toFixed(1)} km
+            </span>
+          )}
         </div>
       </div>
     </Link>

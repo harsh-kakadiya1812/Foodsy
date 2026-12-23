@@ -36,17 +36,35 @@ function parsePrepTime(value) {
  */
 const getRestaurants = async (req, res) => {
   try {
-    const { search, cuisine, veg, isOpen, sort, lat, lng } = req.query;
+    const { search, cuisine, veg, isOpen, sort, lat, lng, maxDistanceKm } = req.query;
     const filter = { isApproved: true };
 
     const hasLat = lat !== undefined && String(lat).trim() !== '';
     const hasLng = lng !== undefined && String(lng).trim() !== '';
+    const hasMaxDistance =
+      maxDistanceKm !== undefined && String(maxDistanceKm).trim() !== '';
     let referencePoint = null;
+    let parsedMaxDistanceKm = null;
 
     if (hasLat !== hasLng) {
       return res.status(400).json({
         message: 'Both lat and lng query parameters are required together',
       });
+    }
+
+    if (hasMaxDistance && !(hasLat && hasLng)) {
+      return res.status(400).json({
+        message: 'lat and lng query parameters are required when filtering by maxDistanceKm',
+      });
+    }
+
+    if (hasMaxDistance) {
+      parsedMaxDistanceKm = Number(maxDistanceKm);
+      if (!Number.isFinite(parsedMaxDistanceKm) || parsedMaxDistanceKm <= 0) {
+        return res.status(400).json({
+          message: 'maxDistanceKm must be a positive number',
+        });
+      }
     }
 
     if (hasLat && hasLng) {
@@ -90,12 +108,31 @@ const getRestaurants = async (req, res) => {
     const restaurants = await Restaurant.find(filter).sort(sortOption);
 
     let result = restaurants;
+    let meta = {
+      totalBeforeRange: restaurants.length,
+      filteredOutByRange: 0,
+      maxDistanceKm: parsedMaxDistanceKm,
+    };
+
     if (referencePoint) {
       result = restaurants.map((restaurant) => {
         const obj = restaurant.toObject();
         obj.distanceKm = haversineDistanceKm(referencePoint, obj.location);
         return obj;
       });
+
+      const totalBeforeRange = result.length;
+      if (parsedMaxDistanceKm !== null) {
+        result = result.filter(
+          (r) => r.distanceKm !== null && r.distanceKm <= parsedMaxDistanceKm
+        );
+      }
+
+      meta = {
+        totalBeforeRange,
+        filteredOutByRange: totalBeforeRange - result.length,
+        maxDistanceKm: parsedMaxDistanceKm,
+      };
 
       if (sort === 'nearest') {
         result.sort((a, b) => {
@@ -110,6 +147,7 @@ const getRestaurants = async (req, res) => {
     return res.status(200).json({
       restaurants: result,
       count: result.length,
+      meta,
     });
   } catch (error) {
     return res.status(500).json({ message: 'Failed to fetch restaurants' });
