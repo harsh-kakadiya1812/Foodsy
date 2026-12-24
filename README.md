@@ -367,7 +367,6 @@ Foodsy is deployed with a split frontend/backend setup:
 
 ## 📚 Documentation
 - [SPEC.md](SPEC.md) — Product & technical specification (data models, order state machine, UPI flow)
-- [GEMINI.md](GEMINI.md) — Architecture guide, route status, conventions, and constraints
 - [FIRESTORE_LIVE_TRACKING_PLAN.md](FIRESTORE_LIVE_TRACKING_PLAN.md) — Architecture plan for Firestore live driver GPS tracking & maps
 - [firestore.rules](firestore.rules) — Cloud Firestore security rules for `liveOrders` and `driverLocations`
 
